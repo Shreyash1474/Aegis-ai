@@ -1,21 +1,75 @@
-# AngelaMos | 2026
+# ©AngelaMos | 2026
+# .gitignore
 
-*.cache
-*.coverage
-.env
+# dev docs
 .angelusvigil/
-.worktrees/
-.claude/
-DEMO-TRACKER.md
 
-/docs/
-/nadezhda.db
+# Environment
+.env
+.env.local
 
-# Python virtualenvs and caches
-.venv/
-venv/
+# Python
 __pycache__/
-*.pyc
-.mypy_cache/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+!frontend/src/core/lib/
+!frontend/src/core/lib/**
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+venv/
+.venv/
+ENV/
+env/
+
+# Testing
 .pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
 .ruff_cache/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs
+*.log
+
+# Docker
+docker-compose.override.yml
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# macOS
+.DS_Store
+
+# Runtime data
+data/models/
+data/geoip/
+data/sample-logs/*.log
+!data/sample-logs/sample-access.log
+
+# MLflow
+mlruns/
+mlartifacts/
