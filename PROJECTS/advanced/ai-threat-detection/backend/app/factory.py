@@ -201,6 +201,8 @@ def create_app() -> FastAPI:
     app.include_router(health_router)
     app.include_router(ingest_router)
     app.include_router(threats_router)
+    from app.api.incidents import router as incidents_router
+    app.include_router(incidents_router)
     app.include_router(stats_router)
     app.include_router(models_router)
     app.include_router(ws_router)
