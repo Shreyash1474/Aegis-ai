@@ -48,6 +48,9 @@ class Settings(BaseSettings):
     host: str = "0.0.0.0"
     port: int = 8000
     api_key: str = ""
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-3.5-flash-lite"
+    gemini_fallback_model: str = "gemini-3.1-flash-lite"
     log_level: str = "INFO"
 
     database_url: str = "postgresql+asyncpg://vigil:changeme@localhost:5432/angelusvigil"
