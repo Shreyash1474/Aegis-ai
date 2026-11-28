@@ -14,6 +14,8 @@
 # Connects to infra/docker/fastapi.dev.dockerfile,
 # infra/docker/vite.dev.dockerfile
 
+name: ai-threat-detection
+
 services:
   postgres:
     image: postgres:18-alpine
