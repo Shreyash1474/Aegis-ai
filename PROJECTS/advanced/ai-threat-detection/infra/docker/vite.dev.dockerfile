@@ -4,7 +4,7 @@
 # Development Dockerfile for the Vite frontend with hot
 # reload
 #
-# Based on node:24-alpine with corepack-activated pnpm.
+#  Uses a Node.js Alpine base image with pnpm installed via npm.
 # Copies package.json, runs pnpm install, copies the
 # frontend source, and starts the Vite dev server on port
 # 5173. Source code is bind-mounted from the host in
@@ -12,7 +12,7 @@
 
 FROM node:25-alpine
 
-RUN corepack enable && corepack prepare pnpm@10.29.1 --activate
+RUN npm install -g pnpm@10.29.1
 
 WORKDIR /app
 

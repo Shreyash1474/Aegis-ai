@@ -21,6 +21,8 @@ downloads/
 eggs/
 .eggs/
 lib/
+!frontend/src/core/lib/
+!frontend/src/core/lib/**
 lib64/
 parts/
 sdist/

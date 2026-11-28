@@ -29,7 +29,7 @@ RUN apt-get update && \
 
 COPY backend/pyproject.toml ./
 RUN uv pip install --system -e ".[dev,ml]"
-
+RUN python -c "import greenlet; print('Greenlet installed successfully')"
 COPY backend/ .
 COPY infra/docker/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh && \
