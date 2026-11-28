@@ -69,7 +69,7 @@ export function Shell(): React.ReactElement {
       >
         <div className={styles.sidebarHeader}>
           <span className={styles.logo}>
-            {sidebarCollapsed ? 'AV' : 'AngelusVigil'}
+            {sidebarCollapsed ? 'AA' : 'AEGIS-AI'}
           </span>
           <button
             type="button"

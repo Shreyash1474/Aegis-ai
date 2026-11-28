@@ -42,7 +42,7 @@ class Settings(BaseSettings):
         case_sensitive=False,
     )
 
-    app_name: str = "AngelusVigil"
+    app_name: str = "AEGIS-AI"
     env: str = "development"
     debug: bool = False
     host: str = "0.0.0.0"

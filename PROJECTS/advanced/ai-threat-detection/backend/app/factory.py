@@ -135,7 +135,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.geoip = geoip
     app.state.pipeline_running = True
 
-    logger.info("AngelusVigil started — pipeline active")
+    logger.info("AEGIS-AI started — pipeline active")
 
     yield
 
@@ -147,7 +147,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await redis_manager.disconnect()
     await engine.dispose()
 
-    logger.info("AngelusVigil shut down cleanly")
+    logger.info("AEGIS-AI shut down cleanly")
 
 
 def _load_inference_engine() -> InferenceEngine | None:
