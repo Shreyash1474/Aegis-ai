@@ -28,6 +28,10 @@ const routes: RouteObject[] = [
         lazy: () => import('@/pages/threats'),
       },
       {
+        path: ROUTES.INCIDENTS,
+        lazy: () => import('@/pages/incidents'),
+      },
+      {
         path: ROUTES.MODELS,
         lazy: () => import('@/pages/models'),
       },

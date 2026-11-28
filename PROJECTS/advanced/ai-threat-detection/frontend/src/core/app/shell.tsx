@@ -24,6 +24,7 @@ import {
   LuLayoutDashboard,
   LuMenu,
   LuShield,
+  LuShieldAlert,
 } from 'react-icons/lu'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { ROUTES } from '@/config'
@@ -33,6 +34,7 @@ import styles from './shell.module.scss'
 const NAV_ITEMS = [
   { path: ROUTES.DASHBOARD, label: 'Dashboard', icon: LuLayoutDashboard },
   { path: ROUTES.THREATS, label: 'Threats', icon: LuShield },
+  { path: ROUTES.INCIDENTS, label: 'Incidents', icon: LuShieldAlert },
   { path: ROUTES.MODELS, label: 'Models', icon: LuCpu },
 ]
 

@@ -1,0 +1,259 @@
+import {
+  LuBrain,
+  LuDownload,
+  LuSparkles,
+} from 'react-icons/lu'
+import { useAnalyzeIncident } from '@/api/hooks/useIncidents'
+import { downloadIncidentPDF } from './report-pdf'
+import styles from './incidents.module.scss'
+
+interface AnalystPanelProps {
+  incidentId: string
+  apiKey: string
+}
+
+function ReportList({
+  title,
+  items,
+}: {
+  title: string
+  items: string[]
+}) {
+  return (
+    <section className={styles.reportSection}>
+      <h4>{title}</h4>
+      <ul>
+        {items.map((item, index) => (
+          <li key={`${index}-${item}`}>{item}</li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+export function AnalystPanel({
+  incidentId,
+  apiKey,
+}: AnalystPanelProps) {
+  const analysis = useAnalyzeIncident(apiKey)
+  const result = analysis.data
+  const report = result?.report
+
+  function downloadReport() {
+    if (!result) return
+
+    const content = [
+      'AEGIS-AI SECURITY INVESTIGATION REPORT',
+      '=====================================',
+      '',
+      `Incident: ${result.incident_id}`,
+      `Exported: ${new Date().toISOString()}`,
+      `Severity: ${result.severity}`,
+      `Risk score: ${result.risk_score}/100`,
+      `Correlated events: ${result.event_count}`,
+      `Provider: ${result.provider}`,
+      `Model: ${result.model ?? 'Local fallback'}`,
+      `Confidence: ${result.report.confidence}`,
+      '',
+      'EXECUTIVE SUMMARY',
+      result.report.executive_summary,
+      '',
+      'THREAT ASSESSMENT',
+      result.report.threat_assessment,
+      '',
+      'POTENTIAL IMPACT',
+      result.report.potential_impact,
+      '',
+      'MITRE ATT&CK',
+      ...result.mitre_attack.map(
+        (item) =>
+          `${item.technique_id}: ${item.technique_name} (${item.confidence})`,
+      ),
+      '',
+      'EVIDENCE',
+      ...result.report.evidence.map((item) => `- ${item}`),
+      '',
+      'RECOMMENDED ACTIONS',
+      ...result.report.recommended_actions.map(
+        (item) => `- ${item}`,
+      ),
+      '',
+      'INVESTIGATION STEPS',
+      ...result.report.investigation_steps.map(
+        (item) => `- ${item}`,
+      ),
+      '',
+      'LIMITATIONS',
+      ...result.report.limitations.map(
+        (item) => `- ${item}`,
+      ),
+      '',
+      'AI-assisted analysis. Human verification required.',
+    ].join('\n')
+
+    const blob = new Blob([content], {
+      type: 'text/plain;charset=utf-8',
+    })
+
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+
+    link.href = url
+    link.download = `AEGIS-AI-${incidentId}-report.txt`
+
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
+  return (
+    <section className={styles.analystPanel}>
+      <div className={styles.cardHeader}>
+        <div className={styles.analystTitle}>
+          <LuBrain size={24} />
+          <div>
+            <h3>AI SOC Analyst</h3>
+            <span className={styles.muted}>
+              AI-assisted security investigation
+            </span>
+          </div>
+        </div>
+
+        {result && (
+          <span className={styles.providerBadge}>
+            {result.provider === 'gemini'
+              ? 'GEMINI AI'
+              : 'LOCAL FALLBACK'}
+          </span>
+        )}
+      </div>
+
+      <p>
+        Generate an investigation report using correlated
+        security evidence, risk metrics and MITRE ATT&CK
+        intelligence.
+      </p>
+
+      <button
+        type="button"
+        className={styles.analyzeButton}
+        disabled={analysis.isPending}
+        onClick={() => analysis.mutate(incidentId)}
+      >
+        <LuSparkles />
+        {analysis.isPending
+          ? 'Investigating incident...'
+          : result
+            ? 'Regenerate investigation'
+            : 'Generate AI investigation'}
+      </button>
+
+      {analysis.isPending && (
+        <div role="status" className={styles.analysisLoading}>
+          <div className={styles.spinner} />
+          <div>
+            <strong>Analyzing security evidence</strong>
+            <p>
+              Evaluating threat patterns, potential impact
+              and defensive recommendations. This may take
+              up to 60 seconds.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {analysis.isError && (
+        <div role="alert" className={styles.warning}>
+          Investigation failed. Verify backend connectivity
+          and your application API key. Refresh the incident
+          list if the incident has changed, then try again.
+        </div>
+      )}
+
+      {result && report && !analysis.isPending && (
+        <div className={styles.report}>
+          <div className={styles.cardHeader}>
+            <div>
+              <h3>Investigation Report</h3>
+              <span className={styles.muted}>
+                {result.model ?? 'Local rule-based analysis'}
+              </span>
+            </div>
+
+            <div className={styles.exportButtons}>
+              <button
+                type="button"
+                onClick={downloadReport}
+              >
+                <LuDownload />
+                Download TXT
+              </button>
+
+              <button
+                type="button"
+                className={styles.pdfButton}
+                onClick={() => downloadIncidentPDF(result)}
+              >
+                <LuDownload />
+                Download PDF
+              </button>
+            </div>
+          </div>
+
+          {result.provider === 'local-fallback' && (
+            <div className={styles.warning}>
+              External AI is unavailable. This report was
+              generated using local fallback logic.
+            </div>
+          )}
+
+          <div className={styles.confidence}>
+            <span>Reported confidence</span>
+            <strong>{report.confidence}</strong>
+          </div>
+
+          <section className={styles.reportSection}>
+            <h4>Executive Summary</h4>
+            <p>{report.executive_summary}</p>
+          </section>
+
+          <section className={styles.reportSection}>
+            <h4>Threat Assessment</h4>
+            <p>{report.threat_assessment}</p>
+          </section>
+
+          <section className={styles.reportSection}>
+            <h4>Potential Impact</h4>
+            <p>{report.potential_impact}</p>
+          </section>
+
+          <ReportList
+            title="Supporting Evidence"
+            items={report.evidence}
+          />
+
+          <ReportList
+            title="Recommended Defensive Actions"
+            items={report.recommended_actions}
+          />
+
+          <ReportList
+            title="Investigation Steps"
+            items={report.investigation_steps}
+          />
+
+          <ReportList
+            title="Evidence Limitations"
+            items={report.limitations}
+          />
+
+          <div className={styles.disclaimer}>
+            AEGIS-AI Intelligence Engine · Analyst review recommended.
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}

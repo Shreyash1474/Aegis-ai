@@ -21,6 +21,10 @@ export const API_ENDPOINTS = {
     LIST: '/threats',
     BY_ID: (id: string) => `/threats/${id}`,
   },
+  INCIDENTS: {
+    LIST: '/incidents',
+    ANALYZE: (id: string) => `/incidents/${id}/analyze`,
+  },
   STATS: '/stats',
   MODELS: {
     STATUS: '/models/status',
@@ -52,6 +56,7 @@ export const QUERY_KEYS = {
 export const ROUTES = {
   DASHBOARD: '/',
   THREATS: '/threats',
+  INCIDENTS: '/incidents',
   MODELS: '/models',
 } as const
 
