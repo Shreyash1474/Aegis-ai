@@ -6,9 +6,9 @@
 # Builder stage: node:24-alpine with corepack pnpm, runs
 # frozen-lockfile install and pnpm build to produce the
 # dist output. Runtime stage: nginx:alpine, removes the
-# default config, copies vigil.conf and the built assets
+# default config, copies aegis.conf and the built assets
 # to the nginx html root. Includes a HEALTHCHECK on /health.
-# Connects to compose.yml, infra/nginx/vigil.conf
+# Connects to compose.yml, infra/nginx/aegis.conf
 
 FROM node:25-alpine AS builder
 
@@ -26,7 +26,7 @@ FROM nginx:alpine
 
 RUN rm /etc/nginx/conf.d/default.conf
 
-COPY infra/nginx/vigil.conf /etc/nginx/conf.d/vigil.conf
+COPY infra/nginx/aegis.conf /etc/nginx/conf.d/aegis.conf
 COPY --from=builder /app/dist /usr/share/nginx/html
 
 EXPOSE 80
