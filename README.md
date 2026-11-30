@@ -1,32 +1,158 @@
 # AEGIS-AI
 
-AI-Powered Cyber Threat Detection and Incident Intelligence Platform.
+### AI-Powered Cyber Threat Detection and Incident Intelligence Platform
 
-## Capabilities
+![Python](https://img.shields.io/badge/Python-Backend-blue)
+![FastAPI](https://img.shields.io/badge/FastAPI-API-009688)
+![React](https://img.shields.io/badge/React-Frontend-61DAFB)
+![Docker](https://img.shields.io/badge/Docker-Containerized-2496ED)
+![Gemini](https://img.shields.io/badge/Gemini-AI%20Analyst-4285F4)
+![License](https://img.shields.io/badge/License-AGPL--3.0-red)
 
-- Machine learning-based threat detection
-- Automated incident correlation and risk scoring
+AEGIS-AI is a cybersecurity monitoring and incident
+intelligence platform designed to detect suspicious HTTP
+traffic, correlate security events and assist security
+analysts with threat investigation.
+
+It combines machine learning, rule-based detection,
+real-time event processing and generative AI to support
+security operations workflows.
+
+## Core Capabilities
+
+| Capability | Description |
+|---|---|
+| Threat Detection | Rule-based and ML-based traffic analysis |
+| Incident Correlation | Groups related security events |
+| Risk Scoring | Supports threat prioritization |
+| MITRE ATT&CK | Maps detected activity to attack techniques |
+| AI SOC Analyst | Gemini-assisted security investigations |
+| Investigation Reports | PDF and TXT report generation |
+| Real-Time Monitoring | WebSocket-based security alerts |
+| Model Management | Training and model lifecycle management |
+
+## Detection Engine
+
+The detection engine combines:
+
+- Autoencoder-based anomaly detection
+- Random Forest classification
+- Isolation Forest anomaly detection
+- Rule-based attack pattern detection
+- ONNX model inference
+
+## System Architecture
+
+```mermaid
+flowchart TD
+    A[HTTP Logs / Event Ingestion] --> B[Parsing and Feature Extraction]
+    B --> C[Rule-Based and ML Detection]
+    C --> D[Risk Scoring]
+    D --> E[PostgreSQL]
+    D --> F[Redis and WebSocket Alerts]
+    E --> G[Incident Intelligence]
+    G --> H[Gemini SOC Analyst]
+    H --> I[Investigation Reports]
+    F --> J[AEGIS-AI Dashboard]
+    G --> J
+```
+
+## Technology Stack
+
+| Layer | Technologies |
+|---|---|
+| Frontend | React, TypeScript, Vite |
+| Backend | Python, FastAPI |
+| Database | PostgreSQL |
+| Event Processing | Redis, WebSockets |
+| Machine Learning | PyTorch, scikit-learn, ONNX |
+| Generative AI | Google Gemini |
+| Infrastructure | Docker, Docker Compose, Nginx |
+| Security Framework | MITRE ATT&CK |
+
+## Local Development
+
+### Prerequisites
+
+- Git
+- Docker Engine or Docker Desktop
+- Docker Compose v2
+- Gemini API key for AI-assisted investigations
+
+### Installation
+
+```bash
+git clone https://github.com/Shreyash1474/Aegis-ai.git
+cd Aegis-ai
+cp .env.example .env
+```
+
+Configure the environment variables in `.env`.
+
+Start the development stack:
+
+```bash
+docker compose -f dev.compose.yml up -d --build
+```
+
+Do not use `docker compose down -v` unless you intend
+to delete persistent development data.
+
+### Access the Platform
+
+| Service | URL |
+|---|---|
+| Dashboard | http://localhost:46969 |
+| Backend API | http://localhost:36969 |
+| API Documentation | http://localhost:36969/docs |
+| Health Endpoint | http://localhost:36969/health |
+
+## Project Structure
+
+- `backend/` - API, detection engine and AI services
+- `frontend/` - Security monitoring dashboard
+- `infra/` - Container and infrastructure configuration
+- `dev-log/` - Development traffic generation
+- `learn/` - Technical learning documentation
+- `compose.yml` - Production configuration
+- `dev.compose.yml` - Development configuration
+
+## Independent Engineering Contributions
+
+- Standalone platform and infrastructure restructuring
+- Incident correlation and risk scoring
 - MITRE ATT&CK technique mapping
-- Gemini-powered SOC investigation assistant
+- Gemini SOC investigation assistant
+- AI failure handling and fallback mechanisms
+- Incident intelligence dashboard
 - PDF and TXT investigation reports
-- Real-time security monitoring
+- WebSocket lifecycle stabilization
+- Automated regression tests
+- Database and Docker infrastructure migration
 
 ## Development Status
 
-Under active development.
+Active development.
 
-## Attribution
+Planned enhancements include interactive threat
+visualization, dashboard redesign, security hardening,
+performance optimization and cloud deployment.
 
-AEGIS-AI is derived from the AngelusVigil project in
-https://github.com/carterperez-dev/cybersecurity-projects
+This platform is intended for educational, research
+and authorized defensive security monitoring.
 
-Original copyright notices are retained.
+## Maintainer
 
-Independent extensions include incident correlation,
-risk scoring, MITRE ATT&CK mapping, Gemini integration,
-incident dashboards and investigation report generation.
+**Shreyash**
 
-## License
+[GitHub Profile](https://github.com/Shreyash1474)
 
-GNU Affero General Public License v3.0.
-See LICENSE for details.
+## License and Attribution
+
+Licensed under the GNU Affero General Public License v3.0.
+
+AEGIS-AI incorporates upstream open-source code and
+independently developed extensions.
+
+See [NOTICE](NOTICE), [AUTHORS](AUTHORS.md) and
+[LICENSE](LICENSE) for attribution and licensing details.

@@ -180,7 +180,7 @@ def _load_inference_engine() -> InferenceEngine | None:
 
 def create_app() -> FastAPI:
     """
-    Build and configure the AngelusVigil FastAPI application.
+    Build and configure the AEGIS-AI FastAPI application.
     """
     app = FastAPI(
         title=settings.app_name,

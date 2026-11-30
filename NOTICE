@@ -1,0 +1,29 @@
+AEGIS-AI
+AI-Powered Cyber Threat Detection and Incident Intelligence Platform
+
+Copyright (c) 2026 Shreyash
+Original AEGIS-AI contributions.
+
+Project repository:
+https://github.com/Shreyash1474/Aegis-ai
+
+AEGIS-AI is distributed under the GNU Affero General
+Public License, version 3.
+
+Independent contributions include:
+
+- Standalone application and infrastructure restructuring
+- Incident correlation and risk scoring
+- MITRE ATT&CK technique mapping
+- Gemini-powered SOC investigation assistance
+- AI provider failure handling
+- Incident intelligence dashboards
+- Investigation report generation
+- WebSocket lifecycle improvements and regression tests
+- Development environment and dependency stabilization
+
+
+Original copyright notices and applicable license terms
+remain in effect for upstream components.
+
+See LICENSE for the applicable license terms.

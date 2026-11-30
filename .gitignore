@@ -3,6 +3,7 @@
 
 # dev docs
 .angelusvigil/
+.aegis-ai/
 
 # Environment
 .env

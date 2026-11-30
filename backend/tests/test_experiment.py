@@ -2,7 +2,7 @@
 ©AngelaMos | 2026
 test_experiment.py
 
-Tests the VigilExperiment MLflow context manager for run
+Tests the AegisExperiment MLflow context manager for run
 lifecycle, parameter/metric logging, and status tagging
 
 Uses a tmp_path MLflow tracking URI for isolation.
@@ -14,7 +14,7 @@ logged, successful exit tags status='completed', and
 exception exit tags status='failed' with the error message
 
 Connects to:
-  ml/experiment - VigilExperiment
+  ml/experiment - AegisExperiment
 """
 
 from pathlib import Path
@@ -22,38 +22,48 @@ from pathlib import Path
 import mlflow
 import pytest
 
-from ml.experiment import VigilExperiment
+from ml.experiment import AegisExperiment
 
 
 @pytest.fixture(autouse=True)
-def _mlflow_tmp(tmp_path: Path) -> None:
+def _mlflow_tmp(tmp_path: Path):
     """
-    Point MLflow at a temp directory for isolation
+    Use isolated SQLite tracking and temporary artifacts.
     """
-    mlflow.set_tracking_uri(f"file:{tmp_path}/mlruns")
+    previous_uri = mlflow.get_tracking_uri()
+    mlflow.set_tracking_uri(f"sqlite:///{tmp_path}/mlflow.db")
+
+    try:
+        mlflow.create_experiment(
+            "test-exp",
+            artifact_location=(tmp_path / "artifacts").as_uri(),
+        )
+        yield
+    finally:
+        mlflow.set_tracking_uri(previous_uri)
 
 
-class TestVigilExperiment:
+class TestAegisExperiment:
 
     def test_creates_run_with_id(self) -> None:
         """
         Entering the context manager creates an MLflow run with a non-None run ID.
         """
-        with VigilExperiment("test-exp") as exp:
+        with AegisExperiment("test-exp") as exp:
             assert exp.run_id is not None
 
     def test_run_id_is_none_before_enter(self) -> None:
         """
         run_id is None until the context manager is entered.
         """
-        exp = VigilExperiment("test-exp")
+        exp = AegisExperiment("test-exp")
         assert exp.run_id is None
 
     def test_log_params(self) -> None:
         """
         log_params writes key-value pairs to the MLflow run as strings.
         """
-        with VigilExperiment("test-exp") as exp:
+        with AegisExperiment("test-exp") as exp:
             exp.log_params({"lr": 0.001, "epochs": 10})
             run = mlflow.get_run(exp.run_id)
             assert run.data.params["lr"] == "0.001"
@@ -63,7 +73,7 @@ class TestVigilExperiment:
         """
         log_metrics stores numeric values on the MLflow run.
         """
-        with VigilExperiment("test-exp") as exp:
+        with AegisExperiment("test-exp") as exp:
             exp.log_metrics({"f1": 0.95, "loss": 0.02})
             run = mlflow.get_run(exp.run_id)
             assert run.data.metrics["f1"] == 0.95
@@ -74,7 +84,7 @@ class TestVigilExperiment:
         """
         artifact = tmp_path / "dummy.txt"
         artifact.write_text("test content")
-        with VigilExperiment("test-exp") as exp:
+        with AegisExperiment("test-exp") as exp:
             exp.log_artifact(artifact)
             run_id = exp.run_id
         client = mlflow.MlflowClient()
@@ -86,7 +96,7 @@ class TestVigilExperiment:
         """
         python_version and platform tags are added automatically on run start.
         """
-        with VigilExperiment("test-exp") as exp:
+        with AegisExperiment("test-exp") as exp:
             run = mlflow.get_run(exp.run_id)
             assert "python_version" in run.data.tags
             assert "platform" in run.data.tags
@@ -95,7 +105,7 @@ class TestVigilExperiment:
         """
         Run tagged with status='completed' when the context exits cleanly.
         """
-        with VigilExperiment("test-exp") as exp:
+        with AegisExperiment("test-exp") as exp:
             run_id = exp.run_id
         run = mlflow.get_run(run_id)
         assert run.data.tags["status"] == "completed"
@@ -105,7 +115,7 @@ class TestVigilExperiment:
         Run tagged with status='failed' and error message when an exception is raised.
         """
         run_id = None
-        with pytest.raises(ValueError), VigilExperiment("test-exp") as exp:
+        with pytest.raises(ValueError), AegisExperiment("test-exp") as exp:
             run_id = exp.run_id
             raise ValueError("boom")
         run = mlflow.get_run(run_id)

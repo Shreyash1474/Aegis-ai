@@ -1,6 +1,6 @@
 # Core Security Concepts
 
-This document covers the security and machine learning concepts behind AngelusVigil. These aren't textbook definitions. We'll dig into how each concept is actually implemented in the codebase and why the design choices matter.
+This document covers the security and machine learning concepts behind AEGIS-AI. These aren't textbook definitions. We'll dig into how each concept is actually implemented in the codebase and why the design choices matter.
 
 ## Anomaly Detection
 
@@ -18,7 +18,7 @@ The 2020 SolarWinds attack (SUNBURST) is another example. The attackers used leg
 
 ### How It Works
 
-AngelusVigil uses an **autoencoder** for anomaly detection. The concept is simple: train a neural network to compress and reconstruct normal traffic. If a new request can't be reconstructed well (high reconstruction error), it's probably abnormal.
+AEGIS-AI uses an **autoencoder** for anomaly detection. The concept is simple: train a neural network to compress and reconstruct normal traffic. If a new request can't be reconstructed well (high reconstruction error), it's probably abnormal.
 
 ```
 Input (35 features) ──► Encoder ──► Bottleneck (6 dims) ──► Decoder ──► Reconstruction (35 features)
@@ -51,7 +51,7 @@ During training, only normal (benign) traffic is used. The model learns to compr
 
 ### Limitations
 
-Anomaly detection produces false positives. A legitimate user doing something unusual (bulk API calls, automated testing) will trigger alerts. That's why AngelusVigil uses an ensemble approach rather than relying on the autoencoder alone, and why it supports analyst review labels for active learning.
+Anomaly detection produces false positives. A legitimate user doing something unusual (bulk API calls, automated testing) will trigger alerts. That's why AEGIS-AI uses an ensemble approach rather than relying on the autoencoder alone, and why it supports analyst review labels for active learning.
 
 It also can't tell you *what* an attack is. The autoencoder says "this is weird" but doesn't say "this is SQL injection." That's what the rule engine and random forest classifier add.
 
@@ -61,7 +61,7 @@ It also can't tell you *what* an attack is. The autoencoder says "this is weird"
 
 Ensemble learning combines predictions from multiple models to make a final decision. The idea is that different models have different strengths and weaknesses. Combining them produces better results than any single model alone.
 
-AngelusVigil uses three models with weighted voting:
+AEGIS-AI uses three models with weighted voting:
 
 ```
                    ┌──────────────────┐
@@ -169,7 +169,7 @@ A human can immediately spot the SQL injection payload and the sqlmap user agent
 
 ### The 35-Dimensional Feature Vector
 
-AngelusVigil extracts two types of features that are concatenated into a single 35-dimensional vector:
+AEGIS-AI extracts two types of features that are concatenated into a single 35-dimensional vector:
 
 **23 Per-Request Features** (stateless, computed from a single log entry):
 
@@ -243,7 +243,7 @@ This is applied to both the request path and the User-Agent string. Legitimate U
 
 Per-request features are stateless. You can compute them from a single log line. But behavioral detection requires context: "Is this IP sending requests faster than usual? Has it hit an unusual number of distinct paths?"
 
-AngelusVigil stores per-IP request history in Redis sorted sets, with the Unix timestamp as the score. This makes windowed queries efficient:
+AEGIS-AI stores per-IP request history in Redis sorted sets, with the Unix timestamp as the score. This makes windowed queries efficient:
 
 ```
 ZADD ip:192.168.1.100:requests <timestamp> <request_id>
@@ -258,7 +258,7 @@ Keys auto-expire after 15 minutes (`KEY_TTL = 900`), so Redis memory usage stays
 
 ### What It Is
 
-Rule-based detection uses handcrafted patterns to identify known attack types. AngelusVigil's rule engine is inspired by the ModSecurity Core Rule Set (CRS), the open source WAF ruleset used by OWASP.
+Rule-based detection uses handcrafted patterns to identify known attack types. AEGIS-AI's rule engine is inspired by the ModSecurity Core Rule Set (CRS), the open source WAF ruleset used by OWASP.
 
 ### Why It Matters
 
@@ -322,7 +322,7 @@ That's why the rule engine is layered with double-encoding detection and combine
 
 **Mistake: Setting rule scores too high**
 
-Giving every rule a score of 0.90+ makes the severity system useless. AngelusVigil calibrates scores so that only the most dangerous patterns (Log4Shell, command injection) score above 0.90. Lower-confidence matches like open redirect (0.55) appropriately reflect that these patterns have higher false positive rates.
+Giving every rule a score of 0.90+ makes the severity system useless. AEGIS-AI calibrates scores so that only the most dangerous patterns (Log4Shell, command injection) score above 0.90. Lower-confidence matches like open redirect (0.55) appropriately reflect that these patterns have higher false positive rates.
 
 ## How These Concepts Relate
 
@@ -395,7 +395,7 @@ On December 9, 2021, a critical vulnerability in Apache Log4j was publicly discl
 
 Within 72 hours, mass scanning was detected across the internet. Cloudflare reported blocking 1.3 million Log4Shell exploit attempts per hour at peak. WAF vendors pushed rules, but organizations running unpatched software without WAFs were wide open.
 
-AngelusVigil's approach would have caught this in multiple ways:
+AEGIS-AI's approach would have caught this in multiple ways:
 - The rule engine has a dedicated LOG4SHELL pattern (score 0.95) matching `${jndi:` and common evasion variants like `${${lower:j}ndi:}`
 - The autoencoder would flag the unusual entropy and character distribution of JNDI strings even without a specific rule
 - The per-IP windowed features would detect the scanning behavior: hundreds of unique paths probed in rapid succession from the same source
@@ -404,13 +404,13 @@ AngelusVigil's approach would have caught this in multiple ways:
 
 In 2019, a former AWS employee exploited a misconfigured WAF on Capital One's AWS infrastructure to perform SSRF attacks against the EC2 metadata service at `169.254.169.254`. She retrieved IAM credentials and used them to exfiltrate data from S3 buckets containing 100 million credit applications.
 
-The attack involved HTTP requests to internal IP addresses through the public-facing web application. AngelusVigil's rule engine specifically matches requests targeting `169.254.169.254` and other internal IP ranges (SSRF rule, score 0.70). The feature extractor also flags requests to private IP addresses via the `is_private_ip` feature.
+The attack involved HTTP requests to internal IP addresses through the public-facing web application. AEGIS-AI's rule engine specifically matches requests targeting `169.254.169.254` and other internal IP ranges (SSRF rule, score 0.70). The feature extractor also flags requests to private IP addresses via the `is_private_ip` feature.
 
 ### Case Study 3: Equifax Breach via Apache Struts (2017)
 
 The Equifax breach exposed 147 million records through CVE-2017-5638, a remote code execution vulnerability in Apache Struts. Attackers exploited it for months before detection. The exploit payload was delivered in the `Content-Type` HTTP header, bypassing path-based WAF rules.
 
-While AngelusVigil monitors path and query string patterns rather than headers (it analyzes nginx access logs, not full request bodies), the behavioral anomaly detection would have flagged the post-exploitation activity: unusual paths accessed, atypical response sizes from data exfiltration, and abnormal request patterns from the attacker's tools.
+While AEGIS-AI monitors path and query string patterns rather than headers (it analyzes nginx access logs, not full request bodies), the behavioral anomaly detection would have flagged the post-exploitation activity: unusual paths accessed, atypical response sizes from data exfiltration, and abnormal request patterns from the attacker's tools.
 
 ## Testing Your Understanding
 
@@ -431,13 +431,13 @@ If these questions feel unclear, re-read the relevant sections. The architecture
 ## Further Reading
 
 **Essential:**
-- [OWASP ModSecurity Core Rule Set](https://coreruleset.org/) - The open source WAF ruleset that inspired AngelusVigil's rule engine. Understanding CRS rules helps you write better detection patterns
+- [OWASP ModSecurity Core Rule Set](https://coreruleset.org/) - The open source WAF ruleset that inspired AEGIS-AI's rule engine. Understanding CRS rules helps you write better detection patterns
 - [MITRE ATT&CK for Enterprise](https://attack.mitre.org/matrices/enterprise/) - The framework for mapping attack techniques. Essential for understanding what your detection system should catch
 - [Scikit-learn Isolation Forest documentation](https://scikit-learn.org/stable/modules/outlier_detection.html) - Clear explanation of how isolation forests work, with mathematical details on the scoring function
 
 **Deep dives:**
 - Liu, Ting, and Zhou, "Isolation Forest" (2008) - The original paper introducing isolation forests. Explains why anomalies are easier to isolate than normal points and the theoretical basis for the scoring function
-- [Google's Rules of Machine Learning](https://developers.google.com/machine-learning/guides/rules-of-ml) - Practical lessons on when ML helps and when it doesn't. Rule #1 is "Don't be afraid to launch a product without machine learning," which is exactly why AngelusVigil starts with rules
+- [Google's Rules of Machine Learning](https://developers.google.com/machine-learning/guides/rules-of-ml) - Practical lessons on when ML helps and when it doesn't. Rule #1 is "Don't be afraid to launch a product without machine learning," which is exactly why AEGIS-AI starts with rules
 - Chandola, Banerjee, and Kumar, "Anomaly Detection: A Survey" (2009) - Comprehensive survey of anomaly detection techniques. Useful for understanding where autoencoders fit in the broader landscape
 
 **Historical context:**

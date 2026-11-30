@@ -1,36 +1,24 @@
 # ©AngelaMos | 2026
-# compose.yml
-#
-# Production Docker Compose stack for AngelusVigil
-#
-# Orchestrates 5 services on the vigil_network bridge:
-# postgres (18-alpine with healthcheck and persistent
-# volume), redis (7.4-alpine with custom redis.conf),
-# backend (FastAPI with asyncpg, Redis, nginx log tail,
-# GeoIP, and model data volumes), frontend (Vite
-# production build served via nginx on the host port),
-# and geoip-updater (MaxMind weekly refresh). Joins the
-# external certgames_net network and mounts the external
-# certgames_nginx_logs volume for real-time log access.
-# Connects to infra/docker/fastapi.prod.dockerfile,
-# infra/docker/vite.prod.dockerfile, infra/redis/redis.conf,
-# infra/nginx/vigil.conf
+# Production Docker Compose stack for AEGIS-AI
+# Standalone threat detection and incident intelligence platform.
+
+name: aegis-ai-prod
 
 services:
   postgres:
     image: postgres:18-alpine
-    container_name: vigil-postgres
+    container_name: aegis-postgres
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-angelusvigil}
-      POSTGRES_USER: ${POSTGRES_USER:-vigil}
+      POSTGRES_DB: ${POSTGRES_DB:-aegis_ai}
+      POSTGRES_USER: ${POSTGRES_USER:-aegis}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}
       POSTGRES_INITDB_ARGS: "-E UTF8 --locale=C"
     volumes:
       - postgres_data:/var/lib/postgresql
     networks:
-      - vigil_network
+      - aegis_network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-vigil} -d ${POSTGRES_DB:-angelusvigil}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-aegis} -d ${POSTGRES_DB:-aegis_ai}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -39,13 +27,13 @@ services:
 
   redis:
     image: redis:8.0-alpine
-    container_name: vigil-redis
+    container_name: aegis-redis
     command: redis-server /usr/local/etc/redis/redis.conf
     volumes:
       - redis_data:/data
       - ./infra/redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
     networks:
-      - vigil_network
+      - aegis_network
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
@@ -58,13 +46,16 @@ services:
     build:
       context: .
       dockerfile: infra/docker/fastapi.prod.dockerfile
-    container_name: vigil-backend
+    container_name: aegis-backend
     environment:
       ENV: ${ENV:-production}
       DEBUG: ${DEBUG:-false}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       API_KEY: ${API_KEY:?API_KEY required}
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-vigil}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-angelusvigil}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      MODEL_DIR: /app/data/models
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-aegis}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-aegis_ai}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379}
       NGINX_LOG_PATH: /var/log/nginx/access.log
       GEOIP_DB_PATH: /usr/share/GeoIP/GeoLite2-City.mmdb
@@ -80,7 +71,7 @@ services:
       redis:
         condition: service_healthy
     networks:
-      - vigil_network
+      - aegis_network
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
       interval: 30s
@@ -93,15 +84,16 @@ services:
     build:
       context: .
       dockerfile: infra/docker/vite.prod.dockerfile
-    container_name: vigil-frontend
+    container_name: aegis-frontend
+    volumes:
+      - nginx_logs:/var/log/nginx
     ports:
       - "127.0.0.1:${FRONTEND_HOST_PORT:-46969}:80"
     depends_on:
       backend:
         condition: service_healthy
     networks:
-      - vigil_network
-      - certgames_net
+      - aegis_network
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost/health"]
       interval: 30s
@@ -111,36 +103,33 @@ services:
     restart: always
 
   geoip-updater:
+    profiles: ["geoip"]
     image: maxmindinc/geoipupdate:latest
-    container_name: vigil-geoip
+    container_name: aegis-geoip
     environment:
-      GEOIPUPDATE_ACCOUNT_ID: ${GEOIP_ACCOUNT_ID:?GEOIP_ACCOUNT_ID required}
-      GEOIPUPDATE_LICENSE_KEY: ${GEOIP_LICENSE_KEY:?GEOIP_LICENSE_KEY required}
+      GEOIPUPDATE_ACCOUNT_ID: ${GEOIP_ACCOUNT_ID:-}
+      GEOIPUPDATE_LICENSE_KEY: ${GEOIP_LICENSE_KEY:-}
       GEOIPUPDATE_EDITION_IDS: "GeoLite2-City"
       GEOIPUPDATE_FREQUENCY: "168"
     volumes:
       - geoip_data:/usr/share/GeoIP
     networks:
-      - vigil_network
+      - aegis_network
     restart: always
 
 networks:
-  vigil_network:
+  aegis_network:
     driver: bridge
-    name: vigil_network
-  certgames_net:
-    external: true
-    name: certgames_default
+    name: aegis_network
 
 volumes:
   postgres_data:
-    name: vigil_postgres_data
+    name: aegis_postgres_data
   redis_data:
-    name: vigil_redis_data
+    name: aegis_redis_data
   geoip_data:
-    name: vigil_geoip_data
+    name: aegis_geoip_data
   model_data:
-    name: vigil_model_data
+    name: aegis_model_data
   nginx_logs:
-    external: true
-    name: certgames_nginx_logs
+    name: aegis_nginx_logs

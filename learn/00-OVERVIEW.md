@@ -1,8 +1,8 @@
-# AngelusVigil: AI Threat Detection
+# AEGIS-AI: AI Threat Detection
 
 ## What This Is
 
-AngelusVigil is a real-time threat detection engine that analyzes nginx web server logs using a 3-model ML ensemble (autoencoder + random forest + isolation forest) to classify HTTP traffic as benign or malicious. It deploys as a dockerized sidecar alongside any nginx-based infrastructure with zero code changes required. The system processes logs through a 4-stage async pipeline, extracts 35-dimensional feature vectors, scores traffic using both rule-based and ML detection, and surfaces alerts through a React dashboard with live WebSocket updates.
+AEGIS-AI is a real-time threat detection engine that analyzes nginx web server logs using a 3-model ML ensemble (autoencoder + random forest + isolation forest) to classify HTTP traffic as benign or malicious. It deploys as a dockerized sidecar alongside any nginx-based infrastructure with zero code changes required. The system processes logs through a 4-stage async pipeline, extracts 35-dimensional feature vectors, scores traffic using both rule-based and ML detection, and surfaces alerts through a React dashboard with live WebSocket updates.
 
 ## Why This Matters
 
@@ -64,7 +64,7 @@ Before starting, you should understand:
 Get the project running locally:
 
 ```bash
-cd PROJECTS/advanced/ai-threat-detection
+cd Aegis-ai
 
 # Install just if you don't have it
 # https://github.com/casey/just
@@ -85,12 +85,12 @@ just devlog-up
 just devlog-simulate mixed 200
 ```
 
-Expected output: Open `http://localhost:5173` in your browser. You should see the dashboard with stat cards showing detected threats, a severity distribution bar, a live alert feed receiving WebSocket events, and ranked lists of top attacker IPs and most targeted paths.
+Expected output: Open `http://localhost:46969` in your browser. You should see the dashboard with stat cards showing detected threats, a severity distribution bar, a live alert feed receiving WebSocket events, and ranked lists of top attacker IPs and most targeted paths.
 
 The backend starts in rules-only mode. To enable ML detection, train the models:
 
 ```bash
-just vigil-train
+just aegis-ai-train
 ```
 
 After training completes (about 2 minutes with synthetic data), restart the backend and it will load the ONNX models and switch to hybrid detection mode.
@@ -98,7 +98,7 @@ After training completes (about 2 minutes with synthetic data), restart the back
 ## Project Structure
 
 ```
-ai-threat-detection/
+Aegis-ai/
 ├── backend/
 │   ├── app/
 │   │   ├── api/               # FastAPI route handlers (health, threats, stats, models, ws)
@@ -147,7 +147,7 @@ sqlalchemy.exc.OperationalError: connection to server at "localhost" ... refused
 Solution: Make sure PostgreSQL is running. If using Docker, check `just dev-ps` to verify the postgres container is healthy. The backend depends on `postgres:service_healthy`, so it will wait, but if postgres itself failed to start, check the logs with `just dev-logs postgres`.
 
 **"onnxruntime not installed" warning at startup**
-This is expected if you haven't installed the ML dependencies. The system falls back to rules-only mode automatically. To enable ML detection, run `cd backend && uv sync --group ml` and then train the models with `just vigil-train`.
+This is expected if you haven't installed the ML dependencies. The system falls back to rules-only mode automatically. To enable ML detection, run `cd backend && uv sync --group ml` and then train the models with `just aegis-ai-train`.
 
 **WebSocket alerts not appearing on the dashboard**
 Check that Redis is running (`just dev-logs redis`). The WebSocket relay depends on Redis pub/sub. Also verify the backend is processing logs by hitting `http://localhost:8000/health` and checking the `stats` field in the response.

@@ -1,6 +1,6 @@
 # System Architecture
 
-This document breaks down how AngelusVigil is designed and why each architectural decision was made. Read this before diving into the implementation.
+This document breaks down how AEGIS-AI is designed and why each architectural decision was made. Read this before diving into the implementation.
 
 ## High Level Architecture
 
@@ -9,7 +9,7 @@ This document breaks down how AngelusVigil is designed and why each architectura
 |                        Docker Compose Stack                          |
 |                                                                      |
 |  +-----------+    +--------------------------------------------+     |
-|  |  nginx    |    |            vigil-backend                   |     |
+|  |  nginx    |    |            aegis-backend                   |     |
 |  | (external)|    |                                            |     |
 |  |           |    |  +--------+  +---------+  +-----------+    |     |
 |  | access.log|--->|  | Tailer |->| Pipeline|->| Dispatcher|    |     |
@@ -33,7 +33,7 @@ This document breaks down how AngelusVigil is designed and why each architectura
 |                   +--------------------+---+-------+-------+   |     |
 |                                        |           |           |     |
 |  +-------------------------------------+-----------+--------+  |     |
-|  |        vigil-frontend               |           |        |  |     |
+|  |        aegis-frontend               |           |        |  |     |
 |  |  +-----------+  +----------+        |           |        |  |     |
 |  |  | Dashboard |  | Threats  |<-------+<----------+        |  |     |
 |  |  | (live)    |  | (table)  | WebSocket   REST API        |  |     |
@@ -195,10 +195,10 @@ Clean, deterministic shutdown. Every worker finishes its current item before exi
 ### Sidecar Deployment
 
 **What it is:**
-AngelusVigil runs alongside the target nginx server without modifying it. The backend reads nginx's access log file (read-only volume mount) and the frontend proxies API calls.
+AEGIS-AI runs alongside the target nginx server without modifying it. The backend reads nginx's access log file (read-only volume mount) and the frontend proxies API calls.
 
 **Why we chose it:**
-Zero code changes to the monitored application. You add AngelusVigil to your `compose.yml` and point it at the nginx log volume. The monitored application doesn't know it's being watched.
+Zero code changes to the monitored application. You add AEGIS-AI to your `compose.yml` and point it at the nginx log volume. The monitored application doesn't know it's being watched.
 
 **Trade-offs:**
 - Pros: Non-invasive, works with any nginx deployment, can be added and removed without affecting the target
@@ -340,7 +340,7 @@ What we're protecting against:
 What we're NOT protecting against (out of scope):
 - Network-layer attacks (SYN floods, IP spoofing) since we only see HTTP-layer data from access logs
 - Encrypted request bodies, since nginx access logs don't contain POST data or non-standard headers
-- Insider threats with direct database access to AngelusVigil itself
+- Insider threats with direct database access to AEGIS-AI itself
 
 ### Defense Layers
 
@@ -412,7 +412,7 @@ LOG_LEVEL=INFO              # Python logging level
 API_KEY=                    # Required for mutation endpoints
 
 # Database
-DATABASE_URL=postgresql+asyncpg://vigil:changeme@localhost:5432/angelusvigil
+DATABASE_URL=postgresql+asyncpg://aegis:changeme@localhost:5432/aegis_ai
 
 # Redis
 REDIS_URL=redis://localhost:6379
@@ -547,14 +547,13 @@ Redis sorted sets give us sub-millisecond windowed queries that survive backend 
 - **geoip-updater**: MaxMind sidecar, refreshes GeoLite2-City database every 168 hours
 
 **Networks:**
-- `vigil_network`: Internal bridge connecting all services
-- `certgames_net`: External network for integration with the monitored application (CertGames)
+- `aegis_network`: Internal bridge connecting all services
 
 **Volumes:**
 - `postgres_data`, `redis_data`: Persistent state
 - `geoip_data`: Shared between updater and backend
 - `model_data`: ONNX model artifacts
-- `nginx_logs`: External volume from the monitored nginx (read-only mount in backend)
+- `nginx_logs`: Shared nginx log volume (read-only mount in backend)
 
 ## Error Handling Strategy
 
@@ -621,21 +620,21 @@ These are conscious trade-offs. Fixing them adds operational complexity that isn
 
 ### vs. ModSecurity + OWASP CRS
 
-ModSecurity is the industry standard WAF engine. It runs inline (as an nginx module) and can block requests in real time. AngelusVigil runs out-of-band (reading logs after the fact) and can only detect, not block.
+ModSecurity is the industry standard WAF engine. It runs inline (as an nginx module) and can block requests in real time. AEGIS-AI runs out-of-band (reading logs after the fact) and can only detect, not block.
 
-The trade-off: ModSecurity has zero deployment friction for blocking but is rules-only. AngelusVigil adds ML detection and behavioral analysis at the cost of being detection-only. In practice, many teams run both: ModSecurity for blocking known attacks, and a system like AngelusVigil for detecting what ModSecurity missed.
+The trade-off: ModSecurity has zero deployment friction for blocking but is rules-only. AEGIS-AI adds ML detection and behavioral analysis at the cost of being detection-only. In practice, many teams run both: ModSecurity for blocking known attacks, and a system like AEGIS-AI for detecting what ModSecurity missed.
 
 ### vs. Elastic SIEM / Splunk
 
-Elastic SIEM and Splunk are full-featured SIEMs that ingest logs from many sources, correlate events, and provide dashboards. AngelusVigil does one thing: analyze nginx HTTP traffic for threats.
+Elastic SIEM and Splunk are full-featured SIEMs that ingest logs from many sources, correlate events, and provide dashboards. AEGIS-AI does one thing: analyze nginx HTTP traffic for threats.
 
-The trade-off: SIEMs are more general but require significant infrastructure and tuning. AngelusVigil is purpose-built for HTTP threat detection with a trained ML ensemble. You'd use AngelusVigil as a specialized detector feeding events into a SIEM for broader correlation.
+The trade-off: SIEMs are more general but require significant infrastructure and tuning. AEGIS-AI is purpose-built for HTTP threat detection with a trained ML ensemble. You'd use AEGIS-AI as a specialized detector feeding events into a SIEM for broader correlation.
 
 ### vs. AWS WAF / Cloudflare WAF
 
 Cloud WAFs operate at the CDN/load balancer layer and can block traffic before it reaches your server. They use proprietary ML models trained on aggregate traffic from millions of sites.
 
-The trade-off: Cloud WAFs have massive training datasets and zero deployment effort, but they're opaque (you can't inspect the models) and expensive at scale. AngelusVigil is fully transparent, customizable, and free, but requires your own infrastructure and training data.
+The trade-off: Cloud WAFs have massive training datasets and zero deployment effort, but they're opaque (you can't inspect the models) and expensive at scale. AEGIS-AI is fully transparent, customizable, and free, but requires your own infrastructure and training data.
 
 ## Key Files Reference
 

@@ -13,12 +13,12 @@ exports all three to ONNX (ae.onnx, rf.onnx, if.onnx)
 plus scaler.json and threshold.json, runs validate_ensemble
 against the held-out test set with PR-AUC and F1 quality
 gates, and logs all parameters, metrics, and artifacts to
-MLflow via VigilExperiment. Returns a TrainingResult
+MLflow via AegisExperiment. Returns a TrainingResult
 dataclass aggregating per-model metrics, gate status,
 output directory, and MLflow run ID
 
 Connects to:
-  ml/experiment         - VigilExperiment context manager
+  ml/experiment         - AegisExperiment context manager
   ml/export_onnx        - ONNX export functions
   ml/splitting          - prepare_training_data
   ml/train_autoencoder  - train_autoencoder
@@ -37,7 +37,7 @@ from typing import Any
 
 import numpy as np
 
-from ml.experiment import VigilExperiment
+from ml.experiment import AegisExperiment
 from ml.export_onnx import (
     export_autoencoder,
     export_isolation_forest,
@@ -88,7 +88,7 @@ class TrainingOrchestrator:
     def __init__(
         self,
         output_dir: Path,
-        experiment_name: str = "angelusvigil-training",
+        experiment_name: str = "aegis-ai-training",
         epochs: int = 100,
         batch_size: int = 256,
     ) -> None:
@@ -117,7 +117,7 @@ class TrainingOrchestrator:
             len(split.X_normal_train),
         )
 
-        with VigilExperiment(self._experiment_name) as experiment:
+        with AegisExperiment(self._experiment_name) as experiment:
             experiment.log_params({
                 "epochs": self._epochs,
                 "batch_size": self._batch_size,

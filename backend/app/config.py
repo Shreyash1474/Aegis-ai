@@ -53,7 +53,7 @@ class Settings(BaseSettings):
     gemini_fallback_model: str = "gemini-3.1-flash-lite"
     log_level: str = "INFO"
 
-    database_url: str = "postgresql+asyncpg://vigil:changeme@localhost:5432/angelusvigil"
+    database_url: str = "postgresql+asyncpg://aegis:changeme@localhost:5432/aegis_ai"
 
     redis_url: str = "redis://localhost:6379"
 

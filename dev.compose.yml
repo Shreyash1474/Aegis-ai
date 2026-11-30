@@ -4,7 +4,7 @@
 # Development Docker Compose stack with exposed ports and
 # hot reload
 #
-# Orchestrates 4 services on the vigil_dev bridge: postgres
+# Orchestrates 4 services on the aegis_dev bridge: postgres
 # (18-alpine on host port 16969 with default devpassword),
 # redis (7.4-alpine on host port 26969 with appendonly),
 # backend (FastAPI dev build on host port 36969 with debug
@@ -14,15 +14,15 @@
 # Connects to infra/docker/fastapi.dev.dockerfile,
 # infra/docker/vite.dev.dockerfile
 
-name: ai-threat-detection
+name: aegis-ai
 
 services:
   postgres:
     image: postgres:18-alpine
     container_name: aegis-postgres-dev
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-angelusvigil}
-      POSTGRES_USER: ${POSTGRES_USER:-vigil}
+      POSTGRES_DB: ${POSTGRES_DB:-aegis_ai}
+      POSTGRES_USER: ${POSTGRES_USER:-aegis}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devpassword}
     ports:
       - "${POSTGRES_HOST_PORT:-16969}:5432"
@@ -31,7 +31,7 @@ services:
     networks:
       - aegis_dev
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-vigil} -d ${POSTGRES_DB:-angelusvigil}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-aegis} -d ${POSTGRES_DB:-aegis_ai}"]
       interval: 5s
       timeout: 3s
       retries: 5
@@ -66,7 +66,7 @@ services:
       API_KEY: ${API_KEY:-dev-test-key}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-vigil}:${POSTGRES_PASSWORD:-devpassword}@postgres:5432/${POSTGRES_DB:-angelusvigil}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-aegis}:${POSTGRES_PASSWORD:-devpassword}@postgres:5432/${POSTGRES_DB:-aegis_ai}
       REDIS_URL: redis://redis:6379
       NGINX_LOG_PATH: /var/log/nginx/access.log
       GEOIP_DB_PATH: /usr/share/GeoIP/GeoLite2-City.mmdb
@@ -118,8 +118,12 @@ networks:
 
 volumes:
   postgres_dev:
+    name: aegis-ai_postgres_dev
   redis_dev:
+    name: aegis-ai_redis_dev
   model_data_dev:
+    name: aegis-ai_model_data_dev
   nginx_logs_dev:
-    name: vigil_dev_nginx_logs
+    name: aegis_dev_nginx_logs
   frontend_node_modules_dev:
+    name: aegis-ai_frontend_node_modules_dev

@@ -450,7 +450,7 @@ def run(self, X: np.ndarray, y: np.ndarray) -> TrainingResult:
 
     split = prepare_training_data(X, y)
 
-    with VigilExperiment(self._experiment_name) as experiment:
+    with AegisExperiment(self._experiment_name) as experiment:
         experiment.log_params({
             "epochs": self._epochs,
             "batch_size": self._batch_size,

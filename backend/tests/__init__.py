@@ -2,7 +2,7 @@
 ©AngelaMos | 2026
 __init__.py
 
-Test suite package for the ai-threat-detection backend
+Test suite package for the AEGIS-AI backend
 
 Contains unit, integration, and end-to-end tests covering
 the full stack: API endpoints, ingestion pipeline, feature

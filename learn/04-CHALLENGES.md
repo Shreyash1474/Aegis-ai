@@ -162,10 +162,10 @@ Production threat detection systems need monitoring. You want to know: How many 
 
 1. **Add prometheus-client dependency**
 2. **Instrument the pipeline** with counters and histograms
-   - `vigil_requests_processed_total` (counter by stage)
-   - `vigil_threats_detected_total` (counter by severity)
-   - `vigil_inference_duration_seconds` (histogram)
-   - `vigil_queue_depth` (gauge per queue)
+   - `aegis_requests_processed_total` (counter by stage)
+   - `aegis_threats_detected_total` (counter by severity)
+   - `aegis_inference_duration_seconds` (histogram)
+   - `aegis_queue_depth` (gauge per queue)
 3. **Add the `/metrics` endpoint** using `generate_latest()`
 4. **Add a Grafana dashboard** JSON in `infra/grafana/`
 
@@ -251,10 +251,10 @@ Kafka changes the concurrency model fundamentally. Currently, one Python process
 **Implementation phases:**
 
 **Phase 1: Topic Design**
-- `vigil.raw` - Raw log lines (partitioned by hash of source IP)
-- `vigil.parsed` - Parsed log entries (same partition key)
-- `vigil.enriched` - Enriched feature vectors
-- `vigil.scored` - Final scored results for dispatch
+- `aegis.raw` - Raw log lines (partitioned by hash of source IP)
+- `aegis.parsed` - Parsed log entries (same partition key)
+- `aegis.enriched` - Enriched feature vectors
+- `aegis.scored` - Final scored results for dispatch
 
 **Phase 2: Replace Queues with Kafka**
 - Swap `asyncio.Queue.put/get` with Kafka produce/consume

@@ -1,6 +1,6 @@
 # =============================================================================
 # AngelaMos | 2026
-# Justfile - AngelusVigil AI Threat Detection
+# Justfile - AEGIS-AI AI Threat Detection
 # =============================================================================
 
 set dotenv-load
@@ -210,35 +210,35 @@ db-current-local:
     cd backend && uv run alembic current
 
 # =============================================================================
-# AngelusVigil CLI
+# AEGIS-AI CLI
 # =============================================================================
 
-[group('vigil')]
+[group('aegis-ai')]
 serve *ARGS:
     cd backend && uv run python -m app {{ARGS}}
 
-[group('vigil')]
-vigil-config:
-    cd backend && uv run vigil config
+[group('aegis-ai')]
+aegis-ai-config:
+    cd backend && uv run aegis-ai config
 
-[group('vigil')]
-vigil-health:
+[group('aegis-ai')]
+aegis-ai-health:
     curl -sf http://localhost:8000/health | python -m json.tool
 
-[group('vigil')]
-vigil-train *ARGS:
-    cd backend && uv run vigil train {{ARGS}}
+[group('aegis-ai')]
+aegis-ai-train *ARGS:
+    cd backend && uv run aegis-ai train {{ARGS}}
 
-[group('vigil')]
-vigil-replay *ARGS:
-    cd backend && uv run vigil replay {{ARGS}}
+[group('aegis-ai')]
+aegis-ai-replay *ARGS:
+    cd backend && uv run aegis-ai replay {{ARGS}}
 
-[group('vigil')]
-vigil-download-csic:
+[group('aegis-ai')]
+aegis-ai-download-csic:
     cd backend && uv run python -m ml.download_csic
 
-[group('vigil')]
-vigil-status:
+[group('aegis-ai')]
+aegis-ai-status:
     curl -sf http://localhost:8000/models/status | python -m json.tool
 
 # =============================================================================
@@ -311,16 +311,3 @@ devlog-normal count='200':
 [group('devlog')]
 devlog-attack count='50':
     python dev-log/simulate.py mixed -n {{count}} -d 0.1
-
-[group('util')]
-[confirm("Remove all containers, volumes, and build artifacts?")]
-nuke:
-    @echo "Nuking everything..."
-    -docker compose -f dev.compose.yml down -v
-    -docker compose down -v
-    -rm -rf backend/.venv
-    -rm -rf backend/__pycache__
-    -rm -rf backend/.pytest_cache
-    -rm -rf backend/.mypy_cache
-    -rm -rf backend/.ruff_cache
-    @echo "Nuke complete!"

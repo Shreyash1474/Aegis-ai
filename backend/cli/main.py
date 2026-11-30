@@ -33,8 +33,8 @@ from pathlib import Path
 import typer
 
 app = typer.Typer(
-    name="vigil",
-    help="AngelusVigil — AI-powered threat detection engine",
+    name="aegis-ai",
+    help="AEGIS-AI — AI-powered threat detection engine",
     no_args_is_help=True,
 )
 
@@ -43,7 +43,7 @@ DEFAULT_EPOCHS = 100
 DEFAULT_BATCH_SIZE = 256
 DEFAULT_SYNTHETIC_NORMAL = 1000
 DEFAULT_SYNTHETIC_ATTACK = 500
-DEFAULT_EXPERIMENT_NAME = "angelusvigil-training"
+DEFAULT_EXPERIMENT_NAME = "aegis-ai-training"
 DEFAULT_SERVER_URL = "http://localhost:8000"
 
 
@@ -99,7 +99,7 @@ def serve(
                                 help="Enable auto-reload for development"),
 ) -> None:
     """
-    Start the AngelusVigil API server
+    Start the AEGIS-AI API server
     """
     import uvicorn
 

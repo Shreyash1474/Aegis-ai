@@ -8,13 +8,13 @@
 # built from the local Dockerfile with a /health check) and
 # nginx (alpine image reverse-proxying port 58319 to the
 # app, writing combined-format access logs to a named volume
-# vigil_dev_nginx_logs). The nginx container clears stale
+# aegis_dev_nginx_logs). The nginx container clears stale
 # log files on startup for clean sessions
 
 services:
   app:
     build: .
-    container_name: vigil-devlog-app
+    container_name: aegis-devlog-app
     networks:
       - devlog
     healthcheck:
@@ -26,7 +26,7 @@ services:
 
   nginx:
     image: nginx:alpine
-    container_name: vigil-devlog-nginx
+    container_name: aegis-devlog-nginx
     command: sh -c "rm -f /var/log/nginx/access.log /var/log/nginx/error.log && exec nginx -g 'daemon off;'"
     ports:
       - "58319:80"
@@ -45,4 +45,5 @@ networks:
 
 volumes:
   nginx_logs:
-    name: vigil_dev_nginx_logs
+    external: true
+    name: aegis_dev_nginx_logs

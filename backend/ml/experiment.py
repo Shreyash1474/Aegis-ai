@@ -5,7 +5,7 @@ experiment.py
 MLflow experiment context manager with automatic system
 metadata logging
 
-VigilExperiment wraps mlflow.start_run/end_run as a context
+AegisExperiment wraps mlflow.start_run/end_run as a context
 manager, recording Python version, platform, and git commit
 hash on entry, and setting status/error tags on exit.
 Provides log_params, log_metrics (with optional step), and
@@ -25,7 +25,7 @@ from types import TracebackType
 import mlflow
 
 
-class VigilExperiment:
+class AegisExperiment:
     """
     Context manager wrapping MLflow experiment runs
     with automatic system metadata logging
@@ -43,7 +43,7 @@ class VigilExperiment:
         """
         return self._run_id
 
-    def __enter__(self) -> VigilExperiment:
+    def __enter__(self) -> AegisExperiment:
         mlflow.set_experiment(self._experiment_name)
         self._run = mlflow.start_run()
         self._run_id = self._run.info.run_id

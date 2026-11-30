@@ -26,7 +26,7 @@ export const useUIStore = create<UIState>()(
         })),
     }),
     {
-      name: 'vigil-ui-store',
+      name: 'aegis-ui-store',
       partialize: (state) => ({
         sidebarCollapsed: state.sidebarCollapsed,
       }),

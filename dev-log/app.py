@@ -19,7 +19,7 @@ Connects to:
   dev-log/nginx.conf   - proxied behind nginx
   dev-log/simulate.py  - traffic generator targets these
                          endpoints
-  dev-log/compose.yml  - containerized as vigil-devlog-app
+  dev-log/compose.yml  - containerized as aegis-devlog-app
 """
 
 from fastapi import FastAPI, Request
