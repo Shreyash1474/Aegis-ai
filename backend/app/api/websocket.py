@@ -59,21 +59,43 @@ async def ws_alerts(websocket: WebSocket) -> None:
     async def _receive() -> None:
         try:
             while True:
-                await websocket.receive()
+                message = await websocket.receive()
+
+                if message["type"] == "websocket.disconnect":
+                    break
+
         except WebSocketDisconnect:
             pass
 
     relay_task = asyncio.create_task(_relay())
     receive_task = asyncio.create_task(_receive())
+    tasks = [relay_task, receive_task]
 
     try:
-        done, pending = await asyncio.wait(
-            [relay_task, receive_task],
+        done, _ = await asyncio.wait(
+            tasks,
             return_when=asyncio.FIRST_COMPLETED,
         )
-        for task in pending:
-            task.cancel()
+
+        for task in done:
+            task.result()
+
+    except WebSocketDisconnect:
+        pass
+
     finally:
-        await pubsub.unsubscribe(ALERTS_CHANNEL)
-        await pubsub.aclose()  # type: ignore[attr-defined]
+        for task in tasks:
+            if not task.done():
+                task.cancel()
+
+        await asyncio.gather(
+            *tasks,
+            return_exceptions=True,
+        )
+
+        try:
+            await pubsub.unsubscribe(ALERTS_CHANNEL)
+        finally:
+            await pubsub.aclose()
+
         logger.debug("WebSocket client disconnected")
