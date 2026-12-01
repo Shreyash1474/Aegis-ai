@@ -156,3 +156,41 @@ independently developed extensions.
 
 See [NOTICE](NOTICE), [AUTHORS](AUTHORS.md) and
 [LICENSE](LICENSE) for attribution and licensing details.
+
+## Interactive Threat Intelligence Dashboard
+
+AEGIS-AI provides a black-and-crimson security operations
+dashboard with interactive threat intelligence visualizations.
+
+- Interactive 3D threat globe powered by Three.js.
+- Geographic threat visualization using MaxMind GeoLite2 City.
+- Threat activity radar with severity-based signal positioning.
+- Attack relationship graph connecting source IPs to requested endpoints.
+- Interactive investigations with machine learning component scores.
+- Persistent database-backed visualizations and real-time WebSocket updates.
+- Responsive layouts and reduced-motion support.
+
+### Geographic Data
+
+The globe uses public-domain Natural Earth geographic data:
+https://www.naturalearthdata.com/
+
+Optional IP geolocation uses MaxMind GeoLite2 City:
+https://dev.maxmind.com/geoip/geolite2-free-geolocation-data/
+
+For local development, obtain the database from MaxMind
+and place GeoLite2-City.mmdb inside data/geoip/.
+
+The database is excluded from Git and Docker build contexts.
+IP geolocation is approximate and does not identify an
+attacker's precise physical location.
+
+### Visualization Scope
+
+The globe and relationship graph display a bounded subset
+of recent stored threat events. Radar positions represent
+risk scores and illustrative angular placement, not
+physical radar measurements.
+
+Synthetic test events are used for development verification
+and must not be interpreted as genuine security incidents.

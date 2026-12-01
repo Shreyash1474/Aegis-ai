@@ -16,6 +16,7 @@ Connects to:
 """
 
 from datetime import datetime
+from uuid import UUID
 from typing import Literal
 
 from pydantic import BaseModel
@@ -26,6 +27,7 @@ class WebSocketAlert(BaseModel):
     Real-time threat alert broadcast over WebSocket.
     """
 
+    id: UUID
     event: Literal["threat"] = "threat"
     timestamp: datetime
     source_ip: str

@@ -28,6 +28,21 @@ interface ThreatDetailProps {
   onClose: () => void
 }
 
+const componentNames: Record<string, string> = {
+  ae: 'Autoencoder',
+  rf: 'Random Forest',
+  if: 'Isolation Forest',
+  sql_injection: 'SQL Injection',
+  xss: 'Cross-Site Scripting',
+  path_traversal: 'Path Traversal',
+}
+
+function formatComponentName(key: string): string {
+  return componentNames[key.toLowerCase()] ??
+    key.replace(/_/g, ' ').toLowerCase()
+      .replace(/\b\w/g, char => char.toUpperCase())
+}
+
 function formatDate(dateStr: string): string {
   return new Date(dateStr).toLocaleString()
 }
@@ -139,7 +154,7 @@ export function ThreatDetail({
             <div className={styles.scores}>
               {Object.entries(threat.component_scores).map(([key, val]) => (
                 <div key={key} className={styles.scoreRow}>
-                  <span className={styles.scoreLabel}>{key}</span>
+                  <span className={styles.scoreLabel}>{formatComponentName(key)}</span>
                   <div className={styles.scoreBar}>
                     <div
                       className={styles.scoreFill}

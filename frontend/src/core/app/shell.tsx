@@ -25,6 +25,9 @@ import {
   LuMenu,
   LuShield,
   LuShieldAlert,
+  LuShieldCheck,
+  LuCodeXml,
+  LuGithub,
 } from 'react-icons/lu'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { ROUTES } from '@/config'
@@ -32,10 +35,10 @@ import { useUIStore } from '@/core/lib'
 import styles from './shell.module.scss'
 
 const NAV_ITEMS = [
-  { path: ROUTES.DASHBOARD, label: 'Dashboard', icon: LuLayoutDashboard },
+  { path: ROUTES.DASHBOARD, label: 'Overview', icon: LuLayoutDashboard },
   { path: ROUTES.THREATS, label: 'Threats', icon: LuShield },
   { path: ROUTES.INCIDENTS, label: 'Incidents', icon: LuShieldAlert },
-  { path: ROUTES.MODELS, label: 'Models', icon: LuCpu },
+  { path: ROUTES.MODELS, label: 'ML Models', icon: LuCpu },
 ]
 
 function ShellErrorFallback({ error }: { error: unknown }): React.ReactElement {
@@ -70,9 +73,17 @@ export function Shell(): React.ReactElement {
         className={`${styles.sidebar} ${sidebarOpen ? styles.open : ''} ${sidebarCollapsed ? styles.collapsed : ''}`}
       >
         <div className={styles.sidebarHeader}>
-          <span className={styles.logo}>
-            {sidebarCollapsed ? 'AA' : 'AEGIS-AI'}
-          </span>
+          <div className={styles.brand}>
+            <div className={styles.brandMark}>
+              <LuShieldCheck aria-hidden="true" />
+            </div>
+            <div className={styles.brandText}>
+              <span className={styles.logo}>AEGIS-AI</span>
+              <span className={styles.brandSubtitle}>
+                AI THREAT DETECTION
+              </span>
+            </div>
+          </div>
           <button
             type="button"
             className={styles.collapseBtn}
@@ -83,10 +94,12 @@ export function Shell(): React.ReactElement {
           </button>
         </div>
 
-        <nav className={styles.nav}>
+        <nav className={styles.nav} aria-label="Main navigation">
+          <span className={styles.navSection}>OPERATIONS</span>
           {NAV_ITEMS.map((item) => (
             <NavLink
               key={item.path}
+              aria-label={item.label}
               to={item.path}
               className={({ isActive }) =>
                 `${styles.navItem} ${isActive ? styles.active : ''}`
@@ -98,6 +111,24 @@ export function Shell(): React.ReactElement {
             </NavLink>
           ))}
         </nav>
+        <div className={styles.platformFooter}>
+          <a
+            className={styles.creditCard}
+            href="https://github.com/Shreyash1474"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Shreyash Dubey on GitHub"
+          >
+            <span className={styles.creditIcon}>
+              <LuCodeXml />
+            </span>
+            <span className={styles.creditText}>
+              <small>Developed by</small>
+              <strong>Shreyash Dubey</strong>
+            </span>
+            <LuGithub className={styles.creditGithub} />
+          </a>
+        </div>
       </aside>
 
       {sidebarOpen && (
@@ -123,7 +154,12 @@ export function Shell(): React.ReactElement {
             >
               <LuMenu />
             </button>
-            <h1 className={styles.pageTitle}>{pageTitle}</h1>
+            <div className={styles.headerTitle}>
+              <span className={styles.headerEyebrow}>
+                COMMAND CENTER
+              </span>
+              <h1 className={styles.pageTitle}>{pageTitle}</h1>
+            </div>
           </div>
         </header>
 

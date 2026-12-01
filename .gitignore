@@ -74,3 +74,6 @@ data/sample-logs/*.log
 # MLflow
 mlruns/
 mlartifacts/
+
+# Local GeoIP database
+/data/geoip/

@@ -77,7 +77,7 @@ export function useAlerts() {
       ws.onmessage = (event) => {
         const parsed = WebSocketAlertSchema.safeParse(JSON.parse(event.data))
         if (parsed.success) {
-          addAlert({ ...parsed.data, id: crypto.randomUUID() })
+          addAlert(parsed.data)
         }
       }
 

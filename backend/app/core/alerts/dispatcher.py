@@ -24,6 +24,7 @@ Connects to:
 """
 
 import logging
+from uuid import UUID
 
 import redis.asyncio as aioredis
 from sqlalchemy.ext.asyncio import (
@@ -76,28 +77,32 @@ class AlertDispatcher:
         )
 
         if severity in ("HIGH", "MEDIUM"):
-            await self._store_event(scored)
-            await self._publish_alert(scored, severity)
+            threat_id = await self._store_event(scored)
+            await self._publish_alert(scored, severity, threat_id)
 
-    async def _store_event(self, scored: ScoredRequest) -> None:
+    async def _store_event(self, scored: ScoredRequest) -> UUID:
         """
         Persist the scored request as a threat event
         in PostgreSQL
         """
         async with self._session_factory() as session:
-            await create_threat_event(session, scored)
+            event = await create_threat_event(session, scored)
+            threat_id = event.id
             await session.commit()
+            return threat_id
 
     async def _publish_alert(
         self,
         scored: ScoredRequest,
         severity: str,
+        threat_id: UUID,
     ) -> None:
         """
         Publish a real-time alert to the Redis pub/sub
         channel
         """
         alert = WebSocketAlert(
+            id=threat_id,
             timestamp=scored.entry.timestamp,
             source_ip=scored.entry.ip,
             request_method=scored.entry.method,

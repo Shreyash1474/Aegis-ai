@@ -18,8 +18,13 @@
 // components/stat-card
 // ===================
 
+import { useEffect, useMemo } from 'react'
 import { useAlerts, useModelStatus, useStats } from '@/api/hooks'
+import { useThreats } from '@/api/hooks/useThreats'
 import { AlertFeed, StatCard } from '@/components'
+import { ThreatGlobe } from '@/components/visualizations/threat-globe'
+import { ThreatRadar } from '@/components/visualizations/threat-radar'
+import { AttackGraph } from '@/components/visualizations/attack-graph'
 import styles from './dashboard.module.scss'
 
 function SeverityBar({
@@ -111,6 +116,54 @@ export function Component(): React.ReactElement {
   const { data: stats, isLoading: statsLoading } = useStats()
   const { data: modelStatus } = useModelStatus()
   const { alerts, isConnected, connectionError } = useAlerts()
+  const {
+    data: threatData,
+    refetch: refetchThreats,
+  } = useThreats({ limit: 100 })
+
+  const latestAlertId = alerts[0]?.id
+
+  useEffect(() => {
+    if (!latestAlertId) return
+
+    const timer = window.setTimeout(() => {
+      void refetchThreats()
+    }, 750)
+
+    return () => window.clearTimeout(timer)
+  }, [latestAlertId, refetchThreats])
+
+  const globePoints = useMemo(() => {
+    return (threatData?.items ?? []).flatMap((threat) => {
+      const { lat, lon } = threat.geo
+
+      if (
+        lat === null ||
+        lon === null ||
+        !Number.isFinite(lat) ||
+        !Number.isFinite(lon) ||
+        Math.abs(lat) > 90 ||
+        Math.abs(lon) > 180
+      ) {
+        return []
+      }
+
+      return [{
+        id: threat.id,
+        lat,
+        lon,
+        severity: threat.severity,
+        country: threat.geo.country,
+        city: threat.geo.city,
+        sourceIp: threat.source_ip,
+        score: threat.threat_score,
+        path: threat.request_path,
+        synthetic: threat.user_agent.startsWith(
+          'AEGIS-AI-SYNTHETIC-TEST'
+        ),
+      }]
+    })
+  }, [threatData])
 
   if (statsLoading || !stats) {
     return <div className={styles.loading}>Loading dashboard...</div>
@@ -135,9 +188,57 @@ export function Component(): React.ReactElement {
         />
       </div>
 
-      <div className={styles.severitySection}>
-        <SeverityBar high={sb.high} medium={sb.medium} low={sb.low} />
-        <SeverityLegend high={sb.high} medium={sb.medium} low={sb.low} />
+      <div className={styles.intelligenceGrid}>
+        <ThreatGlobe points={globePoints} />
+
+        <section className={styles.intelligencePanel}>
+          <span className={styles.panelEyebrow}>
+            THREAT ANALYTICS
+          </span>
+          <h2 className={styles.panelTitle}>
+            Severity Distribution
+          </h2>
+
+          <div className={styles.severityMetrics}>
+            <div className={styles.highMetric}>
+              <span>HIGH RISK</span>
+              <strong>{sb.high}</strong>
+            </div>
+            <div className={styles.mediumMetric}>
+              <span>MEDIUM RISK</span>
+              <strong>{sb.medium}</strong>
+            </div>
+            <div className={styles.lowMetric}>
+              <span>LOW RISK</span>
+              <strong>{sb.low}</strong>
+            </div>
+          </div>
+
+          <SeverityBar high={sb.high} medium={sb.medium} low={sb.low} />
+          <SeverityLegend high={sb.high} medium={sb.medium} low={sb.low} />
+
+          <div className={styles.monitorStatus}>
+            <span
+              className={isConnected
+                ? styles.onlineDot
+                : styles.offlineDot}
+            />
+            {isConnected
+              ? 'Live alert stream connected'
+              : 'Live alert stream disconnected'}
+          </div>
+        </section>
+      </div>
+
+      <div className={styles.tacticalGrid}>
+        <ThreatRadar
+          threats={threatData?.items ?? []}
+          isConnected={isConnected}
+        />
+
+        <AttackGraph
+          threats={threatData?.items ?? []}
+        />
       </div>
 
       <div className={styles.bottomRow}>

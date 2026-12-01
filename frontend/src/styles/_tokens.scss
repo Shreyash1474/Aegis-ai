@@ -93,46 +93,46 @@ $white: hsl(0, 0%, 100%);
 $black: hsl(0, 0%, 0%);
 
 // Auth
-$bg-page: hsl(0, 0%, 10.5%);
-$bg-card: hsl(0, 0%, 6.2%);
+$bg-page: #08090c;
+$bg-card: #111318;
 
 // Home/landing
-$bg-landing: hsl(0, 0%, 10.8%);
+$bg-landing: #08090c;
 
-$bg-default: hsl(0, 0%, 7.1%);
-$bg-alternative: hsl(0, 0%, 5.9%);
-$bg-surface-75: hsl(0, 0%, 9%);
-$bg-surface-100: hsl(0, 0%, 12.2%);
-$bg-surface-200: hsl(0, 0%, 14.1%);
-$bg-surface-300: hsl(0, 0%, 16.1%);
-$bg-control: hsl(0, 0%, 10%);
-$bg-selection: hsl(0, 0%, 19.2%);
-$bg-overlay: hsl(0, 0%, 14.1%);
-$bg-overlay-hover: hsl(0, 0%, 18%);
+$bg-default: #08090c;
+$bg-alternative: #0b0d11;
+$bg-surface-75: #0e1014;
+$bg-surface-100: #111318;
+$bg-surface-200: #191c23;
+$bg-surface-300: #222630;
+$bg-control: #0e1014;
+$bg-selection: #2c111b;
+$bg-overlay: #191c23;
+$bg-overlay-hover: #252933;
 
-$border-muted: hsl(0, 0%, 11.1%);
-$border-default: hsl(0, 0%, 18%);
-$border-strong: hsl(0, 0%, 22.4%);
-$border-stronger: hsl(0, 0%, 27.1%);
-$border-control: hsl(0, 0%, 22.4%);
+$border-muted: #20232b;
+$border-default: #292d37;
+$border-strong: #383e4a;
+$border-stronger: #4b5260;
+$border-control: #383e4a;
 
-$text-default: hsl(0, 0%, 98%);
-$text-light: hsl(0, 0%, 70.6%);
-$text-lighter: hsl(0, 0%, 53.7%);
-$text-muted: hsl(0, 0%, 30.2%);
+$text-default: #f1f5f9;
+$text-light: #cbd5e1;
+$text-lighter: #9299a8;
+$text-muted: #858d9c;
 
-$error-default: hsl(0, 72%, 44%);
-$error-light: hsl(0, 72%, 58%);
+$error-default: #ff334f;
+$error-light: #fb7185;
 
-$severity-high: hsl(0, 72%, 44%);
-$severity-high-bg: hsl(0, 72%, 13%);
-$severity-medium: hsl(38, 92%, 50%);
-$severity-medium-bg: hsl(38, 92%, 15%);
-$severity-low: hsl(142, 71%, 45%);
-$severity-low-bg: hsl(142, 71%, 15%);
+$severity-high: #ff334f;
+$severity-high-bg: #301019;
+$severity-medium: #f59e0b;
+$severity-medium-bg: #30210b;
+$severity-low: #22c55e;
+$severity-low-bg: #10291c;
 
-$accent: hsl(217, 91%, 60%);
-$accent-muted: hsl(217, 91%, 20%);
+$accent: #e11d48;
+$accent-muted: #30101c;
 
 $method-get: hsl(142, 60%, 45%);
 $method-post: hsl(217, 80%, 55%);
@@ -142,8 +142,8 @@ $method-patch: hsl(270, 60%, 55%);
 $method-head: hsl(190, 50%, 50%);
 $method-options: hsl(30, 50%, 50%);
 
-$success: hsl(142, 71%, 45%);
-$success-bg: hsl(142, 71%, 15%);
+$success: #22c55e;
+$success-bg: #10291c;
 
 // ============================================================================
 // BORDER RADIUS

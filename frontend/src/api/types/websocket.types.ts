@@ -17,7 +17,7 @@
 import { z } from 'zod'
 
 export const WebSocketAlertSchema = z.object({
-  id: z.string().optional(),
+  id: z.string().uuid().optional(),
   event: z.literal('threat'),
   timestamp: z.string(),
   source_ip: z.string(),

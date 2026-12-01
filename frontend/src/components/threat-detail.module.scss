@@ -132,12 +132,15 @@
 
 .scoreRow {
   display: grid;
-  grid-template-columns: 40px 1fr 50px;
+  grid-template-columns: minmax(110px, 35%) minmax(0, 1fr) 50px;
   gap: $space-3;
   align-items: center;
 }
 
 .scoreLabel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
   font-size: $font-size-xs;
   color: $text-lighter;
   text-transform: uppercase;
@@ -178,4 +181,31 @@
   border-radius: $radius-sm;
   font-size: $font-size-2xs;
   font-family: monospace;
+}
+
+
+@media (max-width: 480px) {
+  .scoreRow {
+    grid-template-columns: minmax(0, 1fr) 50px;
+    gap: 8px;
+  }
+
+  .scoreLabel {
+    grid-column: 1 / -1;
+  }
+}
+
+.scoreRow {
+  grid-template-columns: minmax(0, 1fr) 50px;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.scoreLabel {
+  grid-column: 1 / -1;
+  text-transform: none;
+}
+
+.scoreBar {
+  height: 7px;
 }

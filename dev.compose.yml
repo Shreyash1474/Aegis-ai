@@ -78,6 +78,7 @@ services:
     volumes:
       - ./backend:/app
       - model_data_dev:/app/data/models
+      - ./data/geoip:/usr/share/GeoIP:ro
       - nginx_logs_dev:/var/log/nginx
     depends_on:
       postgres:
