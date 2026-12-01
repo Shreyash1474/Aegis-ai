@@ -57,6 +57,20 @@ def build_incident(source_ip, events):
         event.request_path for event in events
     })
 
+    synthetic_event_count = sum(
+        1 for event in events
+        if (getattr(event, "user_agent", "") or "").startswith(
+            "AEGIS-AI-SYNTHETIC-TEST/"
+        )
+    )
+
+    if synthetic_event_count == len(events):
+        evidence_origin = "synthetic"
+    elif synthetic_event_count:
+        evidence_origin = "mixed"
+    else:
+        evidence_origin = "unverified"
+
     base_score = max(
         event.threat_score for event in events
     ) * 100
@@ -93,6 +107,8 @@ def build_incident(source_ip, events):
         "incident_id": incident_id,
         "source_ip": source_ip,
         "event_count": len(events),
+        "synthetic_event_count": synthetic_event_count,
+        "evidence_origin": evidence_origin,
         "risk_score": risk_score,
         "severity": severity,
         "first_seen": events[0].created_at.isoformat(),

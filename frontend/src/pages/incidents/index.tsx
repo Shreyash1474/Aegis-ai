@@ -12,6 +12,12 @@ import type { Incident } from '@/api/types/incidents.types'
 import { AnalystPanel } from './analyst-panel'
 import styles from './incidents.module.scss'
 
+const evidenceLabels = {
+  synthetic: 'Test-tagged evidence',
+  mixed: 'Mixed evidence',
+  unverified: 'Unverified evidence',
+}
+
 function IncidentCard({
   incident,
   apiKey,
@@ -35,6 +41,21 @@ function IncidentCard({
         </span>
       </div>
 
+      <div className={styles.evidenceBanner}>
+        <strong>
+          {evidenceLabels[incident.evidence_origin] ??
+            'Unverified evidence'}
+        </strong>
+        <span>
+          {incident.synthetic_event_count ?? 0} of{' '}
+          {incident.event_count} events carry a simulation marker.
+        </span>
+        <small>
+          Markers are not trusted proof of origin.
+          Detection does not confirm successful exploitation.
+        </small>
+      </div>
+
       <div className={styles.riskSection}>
         <div className={styles.riskScore}>
           {incident.risk_score.toFixed(0)}
@@ -52,6 +73,27 @@ function IncidentCard({
               }}
             />
           </div>
+        </div>
+      </div>
+
+      <div className={styles.riskBreakdown}>
+        <div>
+          <span>Base risk</span>
+          <strong>
+            {incident.risk_breakdown.base_score ?? 0}
+          </strong>
+        </div>
+        <div>
+          <span>Frequency bonus</span>
+          <strong>
+            +{incident.risk_breakdown.frequency_bonus ?? 0}
+          </strong>
+        </div>
+        <div>
+          <span>Pattern diversity</span>
+          <strong>
+            +{incident.risk_breakdown.diversity_bonus ?? 0}
+          </strong>
         </div>
       </div>
 
@@ -121,6 +163,13 @@ function IncidentCard({
         </div>
       ))}
       <AnalystPanel
+        key={JSON.stringify([
+          incident.incident_id,
+          incident.event_ids,
+          incident.risk_score,
+          incident.evidence_origin,
+          incident.synthetic_event_count,
+        ])}
         incidentId={incident.incident_id}
         apiKey={apiKey}
       />
@@ -130,6 +179,7 @@ function IncidentCard({
 
 function IncidentDashboard({ apiKey }: { apiKey: string }) {
   const [severity, setSeverity] = useState('ALL')
+  const [origin, setOrigin] = useState('ALL')
   const { data, isLoading, isError, isFetching, refetch } =
     useIncidents(apiKey)
 
@@ -145,7 +195,9 @@ function IncidentDashboard({ apiKey }: { apiKey: string }) {
   )
 
   const filtered = incidents.filter(
-    (item) => severity === 'ALL' || item.severity === severity,
+    (item) =>
+      (severity === 'ALL' || item.severity === severity) &&
+      (origin === 'ALL' || item.evidence_origin === origin),
   )
 
   return (
@@ -181,6 +233,17 @@ function IncidentDashboard({ apiKey }: { apiKey: string }) {
           <option value="HIGH">High</option>
           <option value="MEDIUM">Medium</option>
           <option value="LOW">Low</option>
+        </select>
+
+        <select
+          aria-label="Filter evidence origin"
+          value={origin}
+          onChange={(e) => setOrigin(e.target.value)}
+        >
+          <option value="ALL">All evidence origins</option>
+          <option value="synthetic">Test-tagged evidence</option>
+          <option value="mixed">Mixed evidence</option>
+          <option value="unverified">Unverified evidence</option>
         </select>
 
         <button

@@ -1,3 +1,8 @@
+export type EvidenceOrigin =
+  | 'synthetic'
+  | 'mixed'
+  | 'unverified'
+
 export type IncidentSeverity =
   | 'CRITICAL'
   | 'HIGH'
@@ -17,6 +22,8 @@ export interface Incident {
   incident_id: string
   source_ip: string
   event_count: number
+  synthetic_event_count: number
+  evidence_origin: EvidenceOrigin
   risk_score: number
   severity: IncidentSeverity
   first_seen: string
@@ -53,8 +60,11 @@ export interface AnalysisResponse {
   risk_score: number
   severity: IncidentSeverity
   event_count: number
+  synthetic_event_count: number
+  evidence_origin: EvidenceOrigin
   mitre_attack: MitreTechnique[]
   provider: 'gemini' | 'local-fallback'
   model?: string
+  cached: boolean
   report: AnalystReport
 }

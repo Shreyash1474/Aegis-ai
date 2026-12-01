@@ -5,7 +5,7 @@ test_integration.py
 End-to-end tests covering the full path from log file
 write through tailer, pipeline, and database storage
 
-integration_env fixture creates a temp log file, in-memory
+integration_env fixture creates a temp log file, temporary
 SQLite, fake Redis, AlertDispatcher, RuleEngine, Pipeline,
 and LogTailer wired together. Tests write nginx-format log
 lines (normal, SQLi, XSS, path traversal) to the file and
@@ -32,7 +32,6 @@ import pytest
 from fakeredis.aioredis import FakeRedis
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel
 
 from app.core.alerts.dispatcher import AlertDispatcher
@@ -74,7 +73,7 @@ def _write_lines(log_path: str, *lines: str) -> None:
 @pytest.fixture
 async def integration_env():
     """
-    Full-stack integration environment with in-memory DB,
+    Full-stack integration environment with temporary SQLite DB,
     fake Redis, pipeline, and temp log directory.
     """
 
@@ -84,9 +83,8 @@ async def integration_env():
 
     fake_redis = FakeRedis(decode_responses=True)
     engine = create_async_engine(
-        "sqlite+aiosqlite://",
+        f"sqlite+aiosqlite:///{Path(tmp_dir) / 'test.db'}",
         connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
     )
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all)

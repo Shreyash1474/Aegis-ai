@@ -4,7 +4,7 @@ import type {
   AnalysisResponse,
 } from '@/api/types/incidents.types'
 import { API_ENDPOINTS } from '@/config'
-import { apiClient } from '@/core/api'
+import { apiClient, type ApiError } from '@/core/api'
 
 export function useIncidents(apiKey: string) {
   return useQuery<IncidentsResponse>({
@@ -28,7 +28,7 @@ export function useIncidents(apiKey: string) {
 }
 
 export function useAnalyzeIncident(apiKey: string) {
-  return useMutation<AnalysisResponse, Error, string>({
+  return useMutation<AnalysisResponse, ApiError, string>({
     mutationFn: async (incidentId) => {
       const { data } = await apiClient.post<AnalysisResponse>(
         API_ENDPOINTS.INCIDENTS.ANALYZE(incidentId),

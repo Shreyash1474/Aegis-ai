@@ -295,7 +295,7 @@
 .analystPanel {
   margin-top: $space-4;
   padding: $space-5;
-  border: 1px solid #164e63;
+  border: 1px solid #881337;
   border-radius: $radius-lg;
   background: $bg-default;
   display: flex;
@@ -309,14 +309,14 @@
   gap: $space-3;
 
   svg {
-    color: #22d3ee;
+    color: #fb7185;
     flex-shrink: 0;
   }
 }
 
 .providerBadge {
-  color: #67e8f9;
-  background: #164e63;
+  color: #fda4af;
+  background: #881337;
   border-radius: $radius-sm;
   padding: $space-1-5 $space-3;
   font-size: $font-size-xs;
@@ -324,14 +324,14 @@
 }
 
 .page .analyzeButton {
-  background: #155e75;
-  border-color: #0e7490;
-  color: #ecfeff;
+  background: #9f1239;
+  border-color: #be123c;
+  color: #fff1f2;
   font-weight: $font-weight-semibold;
   padding: $space-3 $space-5;
 
   &:hover:not(:disabled) {
-    background: #0e7490;
+    background: #be123c;
   }
 }
 
@@ -348,8 +348,8 @@
   width: 28px;
   height: 28px;
   flex-shrink: 0;
-  border: 3px solid #164e63;
-  border-top-color: #22d3ee;
+  border: 3px solid #881337;
+  border-top-color: #fb7185;
   border-radius: 50%;
   animation: analystSpin 1s linear infinite;
 }
@@ -383,7 +383,7 @@
   }
 
   strong {
-    color: #67e8f9;
+    color: #fda4af;
   }
 }
 
@@ -397,7 +397,7 @@
   border-radius: $radius-md;
 
   h4 {
-    color: #67e8f9;
+    color: #fda4af;
   }
 
   p,
@@ -454,12 +454,100 @@
 }
 
 .page .pdfButton {
-  background: #155e75;
-  border-color: #0e7490;
-  color: #ecfeff;
+  background: #9f1239;
+  border-color: #be123c;
+  color: #fff1f2;
   font-weight: $font-weight-semibold;
 
   &:hover {
-    background: #0e7490;
+    background: #be123c;
+  }
+}
+
+
+.evidenceBanner {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  background: #191c23;
+  border: 1px solid #383e4a;
+  border-left: 3px solid #e11d48;
+  border-radius: 8px;
+
+  strong {
+    color: #f1f5f9;
+    font-size: 13px;
+  }
+
+  span,
+  small {
+    color: #a1a1aa;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+}
+
+.riskBreakdown {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+
+  div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px;
+    background: #08090c;
+    border: 1px solid #292d37;
+    border-radius: 8px;
+  }
+
+  span {
+    font-size: 11px;
+    color: #a1a1aa;
+    overflow-wrap: anywhere;
+  }
+
+  strong {
+    font-size: 18px;
+    color: #f1f5f9;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.page button:focus-visible,
+.page select:focus-visible {
+  outline: 2px solid #fb7185;
+  outline-offset: 3px;
+}
+
+@media (max-width: 480px) {
+  .riskBreakdown {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+.analysisMetadata {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  background: #191c23;
+  border: 1px solid #383e4a;
+  border-radius: 8px;
+
+  span {
+    color: #fda4af;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+  }
+
+  small {
+    color: #a1a1aa;
+    font-size: 12px;
+    line-height: 1.5;
   }
 }

@@ -66,7 +66,12 @@ async def analyze_security_incident(
     """Generate an AI-powered SOC investigation report."""
 
     from fastapi import HTTPException
-    from app.core.intelligence.analyst import analyze_incident
+    from app.core.intelligence.cache import (
+        InvestigationBusyError,
+    InvestigationRateLimitError,
+        InvestigationCacheError,
+        analyze_with_cache,
+    )
 
     result = await session.execute(
         select(ThreatEvent)
@@ -100,13 +105,33 @@ async def analyze_security_incident(
         incident["matched_rules"]
     )
 
-    analysis = await analyze_incident(incident)
+    try:
+        analysis = await analyze_with_cache(incident)
+    except InvestigationRateLimitError as exc:
+        raise HTTPException(
+            status_code=429,
+            detail="Investigation request limit reached",
+            headers={"Retry-After": "60"},
+        ) from exc
+    except InvestigationBusyError:
+        raise HTTPException(
+            status_code=409,
+            detail="Investigation already in progress. Try again shortly.",
+            headers={"Retry-After": "5"},
+        )
+    except InvestigationCacheError:
+        raise HTTPException(
+            status_code=503,
+            detail="Investigation service temporarily unavailable.",
+        )
 
     return {
         "incident_id": incident_id,
         "risk_score": incident["risk_score"],
         "severity": incident["severity"],
         "event_count": incident["event_count"],
+        "synthetic_event_count": incident["synthetic_event_count"],
+        "evidence_origin": incident["evidence_origin"],
         "mitre_attack": incident["mitre_attack"],
         **analysis,
     }

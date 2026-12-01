@@ -194,3 +194,46 @@ physical radar measurements.
 
 Synthetic test events are used for development verification
 and must not be interpreted as genuine security incidents.
+
+## AI-Powered SOC Investigation
+
+AEGIS-AI combines automated threat detection with
+AI-assisted security incident investigation.
+
+### Intelligence capabilities
+
+- Automated incident correlation using source IP and time windows.
+- Explainable incident risk scoring with frequency and diversity bonuses.
+- MITRE ATT&CK technique mapping.
+- Gemini-powered security incident investigation.
+- Automatic local analysis fallback when AI is unavailable.
+- Structured and validated AI investigation reports.
+- Evidence-origin labels for test-tagged, mixed and unverified events.
+- Interactive incident filtering and risk breakdowns.
+- Professional PDF and plain-text investigation reports.
+
+### Reliability and resource protection
+
+- SHA-256 evidence fingerprints for investigation caching.
+- Redis-backed report caching with a 30-minute expiration.
+- Distributed duplicate-investigation prevention.
+- Global fixed-window limit of 10 new investigations per minute.
+- Soft cache capacity limit of 200 reports.
+- Cached reports bypass the fresh-investigation rate limit.
+- Local fallback reports are not cached.
+- Status-specific frontend API error handling.
+- Isolated database integration testing.
+
+### Verification
+
+The combined development regression suite passed all 51 tests,
+covering incident intelligence, investigation caching, correlation,
+WebSocket lifecycle, pipeline integration and GeoIP functionality.
+
+### Operational limitations
+
+AI reports assist security analysts and do not establish confirmed
+compromise. MITRE mappings represent candidate techniques.
+Test markers are untrusted indicators of evidence origin.
+The cache capacity limit is approximate under concurrency.
+Production security and deployment validation remain separate tasks.

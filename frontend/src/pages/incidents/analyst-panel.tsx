@@ -4,8 +4,36 @@ import {
   LuSparkles,
 } from 'react-icons/lu'
 import { useAnalyzeIncident } from '@/api/hooks/useIncidents'
+import { ApiError, ApiErrorCode } from '@/core/api'
 import { downloadIncidentPDF } from './report-pdf'
 import styles from './incidents.module.scss'
+
+function investigationError(error: unknown): string {
+  if (!(error instanceof ApiError)) {
+    return 'Investigation failed. Please try again.'
+  }
+
+  switch (error.statusCode) {
+    case 401:
+      return 'Invalid credentials. Disconnect and reconnect.'
+    case 403:
+      return 'Access denied for this investigation.'
+    case 404:
+      return 'Incident changed or no longer exists. Refresh incidents.'
+    case 409:
+      return 'An investigation is already running. Wait a few seconds and retry.'
+    case 429:
+      return 'Request limit reached. Please wait before retrying.'
+    case 503:
+      return 'Investigation service temporarily unavailable. Please retry.'
+    default:
+      if (error.code === ApiErrorCode.TIMEOUT) {
+        return 'Investigation timed out. Please retry shortly.'
+      }
+
+      return error.getUserMessage()
+  }
+}
 
 interface AnalystPanelProps {
   incidentId: string
@@ -52,6 +80,9 @@ export function AnalystPanel({
       `Risk score: ${result.risk_score}/100`,
       `Correlated events: ${result.event_count}`,
       `Provider: ${result.provider}`,
+      `Evidence origin: ${result.evidence_origin}`,
+      `Test-tagged events: ${result.synthetic_event_count}`,
+      `Cached report: ${result.cached ? 'Yes' : 'No'}`,
       `Model: ${result.model ?? 'Local fallback'}`,
       `Confidence: ${result.report.confidence}`,
       '',
@@ -131,7 +162,7 @@ export function AnalystPanel({
       </div>
 
       <p>
-        Generate an investigation report using correlated
+        Generate or retrieve an investigation report using correlated
         security evidence, risk metrics and MITRE ATT&CK
         intelligence.
       </p>
@@ -146,7 +177,7 @@ export function AnalystPanel({
         {analysis.isPending
           ? 'Investigating incident...'
           : result
-            ? 'Regenerate investigation'
+            ? 'Retrieve investigation'
             : 'Generate AI investigation'}
       </button>
 
@@ -166,9 +197,7 @@ export function AnalystPanel({
 
       {analysis.isError && (
         <div role="alert" className={styles.warning}>
-          Investigation failed. Verify backend connectivity
-          and your application API key. Refresh the incident
-          list if the incident has changed, then try again.
+          {investigationError(analysis.error)}
         </div>
       )}
 
@@ -208,6 +237,37 @@ export function AnalystPanel({
               generated using local fallback logic.
             </div>
           )}
+
+          <div className={styles.analysisMetadata}>
+            <span>
+              {result.provider === 'local-fallback'
+                ? 'LOCAL ANALYSIS'
+                : result.cached
+                  ? 'CACHED REPORT'
+                  : 'FRESH AI ANALYSIS'}
+            </span>
+            <small>
+              {result.cached
+                ? 'Retrieved from Redis without a new Gemini request.'
+                : result.provider === 'gemini'
+                  ? 'Generated using the Gemini AI service.'
+                  : 'Generated using local defensive analysis.'}
+            </small>
+          </div>
+
+          <div className={styles.evidenceBanner}>
+            <strong>Investigation evidence</strong>
+            <span>
+              Origin: {result.evidence_origin}
+            </span>
+            <span>
+              {result.synthetic_event_count} of{' '}
+              {result.event_count} events carry a simulation marker.
+            </span>
+            <small>
+              Evidence markers are not proof of origin or compromise.
+            </small>
+          </div>
 
           <div className={styles.confidence}>
             <span>Reported confidence</span>

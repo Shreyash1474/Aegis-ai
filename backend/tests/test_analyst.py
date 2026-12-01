@@ -181,3 +181,121 @@ def test_untrusted_context_filtering():
     assert "ignore-previous-instructions" not in serialized
     assert "REVEAL_API_KEY" not in serialized
     assert "SQL_INJECTION" in serialized
+
+
+def test_extended_rule_coverage():
+    rules = [
+        "LOG4SHELL",
+        "COMMAND_INJECTION",
+        "SQL_INJECTION",
+        "XXE_INJECTION",
+        "XSS",
+        "FILE_INCLUSION",
+        "SSRF",
+        "CRLF_INJECTION",
+        "PATH_TRAVERSAL",
+        "OPEN_REDIRECT",
+        "DOUBLE_ENCODING",
+        "SCANNER_UA",
+        "RATE_ANOMALY",
+        "HIGH_ERROR_RATE",
+    ]
+
+    context = analyst.prepare_context({
+        **INCIDENT,
+        "matched_rules": rules,
+    })
+
+    assert set(context["matched_rules"]) == set(rules)
+
+
+def test_invalid_confidence_rejected():
+    from pydantic import ValidationError
+
+    report = analyst.fallback_report(INCIDENT).model_dump()
+    report["confidence"] = "Guaranteed"
+
+    with pytest.raises(ValidationError):
+        analyst.AnalystReport.model_validate(report)
+
+
+def test_empty_summary_rejected():
+    from pydantic import ValidationError
+
+    report = analyst.fallback_report(INCIDENT).model_dump()
+    report["executive_summary"] = "   "
+
+    with pytest.raises(ValidationError):
+        analyst.AnalystReport.model_validate(report)
+
+
+def test_oversized_report_rejected():
+    from pydantic import ValidationError
+
+    report = analyst.fallback_report(INCIDENT).model_dump()
+    report["executive_summary"] = "x" * 4001
+
+    with pytest.raises(ValidationError):
+        analyst.AnalystReport.model_validate(report)
+
+
+@pytest.mark.asyncio
+async def test_quota_exhaustion_fallback():
+    with patch(
+        "httpx.AsyncClient.post",
+        new_callable=AsyncMock,
+    ) as post:
+        post.return_value = mock_response(429)
+
+        result = await analyst.analyze_incident(INCIDENT)
+
+        assert result["provider"] == "local-fallback"
+        assert post.await_count == 1
+
+
+@pytest.mark.asyncio
+async def test_malformed_response_fallback():
+    response = httpx.Response(
+        200,
+        request=httpx.Request(
+            "POST", "https://example.com"
+        ),
+        json={
+            "candidates": [{
+                "content": {
+                    "parts": [{"text": "invalid JSON"}]
+                }
+            }]
+        },
+    )
+
+    with patch(
+        "httpx.AsyncClient.post",
+        new_callable=AsyncMock,
+    ) as post:
+        post.return_value = response
+
+        result = await analyst.analyze_incident(INCIDENT)
+
+        assert result["provider"] == "local-fallback"
+        assert post.await_count == 2
+
+
+def test_synthetic_evidence_context():
+    context = analyst.prepare_context({
+        **INCIDENT,
+        "synthetic_event_count": 4,
+        "evidence_origin": "synthetic",
+    })
+
+    assert context["evidence_origin"] == "synthetic"
+    assert context["synthetic_event_count"] == 4
+
+
+def test_fallback_evidence_origin():
+    report = analyst.fallback_report({
+        **INCIDENT,
+        "evidence_origin": "synthetic",
+    })
+
+    assert "Evidence origin: synthetic" in report.limitations

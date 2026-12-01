@@ -21,6 +21,10 @@ TECHNIQUES = {
 
 RULE_MAPPING = {
     "sql_injection": "T1190",
+    "log4shell": "T1190",
+    "xxe_injection": "T1190",
+    "file_inclusion": "T1190",
+    "ssrf": "T1190",
     "sqli": "T1190",
     "xss": "T1190",
     "path_traversal": "T1190",

@@ -15,7 +15,7 @@ export function downloadIncidentPDF(result: AnalysisResponse) {
 
   let y = 0
 
-  const navy = '#123B59'
+  const navy = '#111318'
   const muted = '#64748B'
   const body = '#334155'
 
@@ -29,6 +29,8 @@ export function downloadIncidentPDF(result: AnalysisResponse) {
   function header() {
     doc.setFillColor(navy)
     doc.rect(0, 0, width, 29, 'F')
+    doc.setFillColor('#E11D48')
+    doc.rect(0, 29, width, 1.5, 'F')
 
     doc.setTextColor('#FFFFFF')
     doc.setFont('helvetica', 'bold')
@@ -43,7 +45,7 @@ export function downloadIncidentPDF(result: AnalysisResponse) {
       21,
     )
 
-    y = 40
+    y = 37
   }
 
   function ensureSpace(required: number) {
@@ -64,34 +66,34 @@ export function downloadIncidentPDF(result: AnalysisResponse) {
     )
 
     for (const line of lines) {
-      ensureSpace(5.5)
+      ensureSpace(5)
 
       doc.setFont('helvetica', 'normal')
       doc.setFontSize(10)
       doc.setTextColor(body)
       doc.text(line, margin, y)
 
-      y += 5.5
+      y += 5
     }
 
-    y += 3
+    y += 1.5
   }
 
   function section(title: string) {
-    ensureSpace(20)
+    ensureSpace(23)
 
     doc.setDrawColor('#CBD5E1')
     doc.setLineWidth(0.25)
     doc.line(margin, y, width - margin, y)
 
-    y += 7
+    y += 5.5
 
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(12)
     doc.setTextColor(navy)
     doc.text(title, margin, y)
 
-    y += 7
+    y += 5.5
   }
 
   function list(items: string[]) {
@@ -115,7 +117,7 @@ export function downloadIncidentPDF(result: AnalysisResponse) {
   y += 9
 
   paragraph(`Incident ID: ${result.incident_id}`)
-  paragraph(`Generated: ${new Date().toISOString()}`)
+  paragraph(`Exported: ${new Date().toISOString()}`)
 
   const cardWidth = (contentWidth - 8) / 3
 
@@ -182,6 +184,17 @@ export function downloadIncidentPDF(result: AnalysisResponse) {
 
   paragraph(`Model: ${result.model ?? 'Local fallback'}`)
   paragraph(`Reported confidence: ${result.report.confidence}`)
+  paragraph(`Report delivery: ${
+    result.cached ? 'Cached investigation' : 'Fresh investigation'
+  }`)
+  paragraph(`Evidence origin: ${result.evidence_origin}`)
+  paragraph(`Test-tagged events: ${
+    result.synthetic_event_count
+  } of ${result.event_count}`)
+  paragraph(
+    'Simulation markers are not trusted proof of origin. ' +
+    'Detected activity does not confirm successful exploitation.'
+  )
 
   section('02 | Executive Summary')
   paragraph(result.report.executive_summary)
@@ -220,6 +233,14 @@ export function downloadIncidentPDF(result: AnalysisResponse) {
 
   section('09 | Evidence Limitations')
   list(result.report.limitations)
+
+  section('10 | Analyst Verification')
+  paragraph(
+    'This report supports defensive security investigations. ' +
+    'AI-generated conclusions require independent human verification. ' +
+    'Risk scores and MITRE mappings are analytical indicators, ' +
+    'not confirmation of a successful attack.'
+  )
 
   const totalPages = doc.getNumberOfPages()
 

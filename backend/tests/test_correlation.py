@@ -87,3 +87,51 @@ def test_mitre_mapping():
 
 def test_unknown_mitre_rule():
     assert map_techniques(["UNKNOWN_RULE"]) == []
+
+
+def test_extended_mitre_mapping():
+    rules = [
+        "LOG4SHELL",
+        "XXE_INJECTION",
+        "FILE_INCLUSION",
+        "SSRF",
+    ]
+
+    result = map_techniques(rules)
+
+    assert len(result) == 1
+    assert result[0]["technique_id"] == "T1190"
+    assert result[0]["confidence"] == "candidate"
+    assert set(result[0]["matched_rules"]) == set(rules)
+
+
+def test_synthetic_incident():
+    events = [make_event(1), make_event(2)]
+
+    for event in events:
+        event.user_agent = "AEGIS-AI-SYNTHETIC-TEST/1.0"
+
+    incident = correlate_events(events)[0]
+
+    assert incident["evidence_origin"] == "synthetic"
+    assert incident["synthetic_event_count"] == 2
+
+
+def test_mixed_incident():
+    events = [make_event(1), make_event(2)]
+    events[0].user_agent = "AEGIS-AI-SYNTHETIC-TEST/1.0"
+    events[1].user_agent = "Mozilla/5.0"
+
+    incident = correlate_events(events)[0]
+
+    assert incident["evidence_origin"] == "mixed"
+    assert incident["synthetic_event_count"] == 1
+
+
+def test_unverified_incident():
+    events = [make_event(1), make_event(2)]
+
+    incident = correlate_events(events)[0]
+
+    assert incident["evidence_origin"] == "unverified"
+    assert incident["synthetic_event_count"] == 0

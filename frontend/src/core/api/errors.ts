@@ -19,6 +19,10 @@ import type { AxiosError } from 'axios'
 
 export const ApiErrorCode = {
   NETWORK_ERROR: 'NETWORK_ERROR',
+  TIMEOUT: 'TIMEOUT',
+  UNAUTHORIZED: 'UNAUTHORIZED',
+  FORBIDDEN: 'FORBIDDEN',
+  SERVICE_UNAVAILABLE: 'SERVICE_UNAVAILABLE',
   VALIDATION_ERROR: 'VALIDATION_ERROR',
   NOT_FOUND: 'NOT_FOUND',
   CONFLICT: 'CONFLICT',
@@ -51,6 +55,14 @@ export class ApiError extends Error {
     const messages: Record<ApiErrorCode, string> = {
       [ApiErrorCode.NETWORK_ERROR]:
         'Unable to connect to the server. Check your connection.',
+      [ApiErrorCode.TIMEOUT]:
+        'The request timed out. Please try again.',
+      [ApiErrorCode.UNAUTHORIZED]:
+        'Invalid or expired application credentials.',
+      [ApiErrorCode.FORBIDDEN]:
+        'You do not have permission to perform this action.',
+      [ApiErrorCode.SERVICE_UNAVAILABLE]:
+        'The service is temporarily unavailable. Please retry.',
       [ApiErrorCode.VALIDATION_ERROR]: 'Invalid request parameters.',
       [ApiErrorCode.NOT_FOUND]: 'The requested resource was not found.',
       [ApiErrorCode.CONFLICT]:
@@ -72,6 +84,17 @@ interface ApiErrorResponse {
 }
 
 export function transformAxiosError(error: AxiosError<unknown>): ApiError {
+  if (
+    error.code === 'ECONNABORTED' ||
+    error.code === 'ETIMEDOUT'
+  ) {
+    return new ApiError(
+      'Request timed out',
+      ApiErrorCode.TIMEOUT,
+      0,
+    )
+  }
+
   if (!error.response) {
     return new ApiError('Network error', ApiErrorCode.NETWORK_ERROR, 0)
   }
@@ -91,12 +114,15 @@ export function transformAxiosError(error: AxiosError<unknown>): ApiError {
 
   const codeMap: Record<number, ApiErrorCode> = {
     400: ApiErrorCode.VALIDATION_ERROR,
+    401: ApiErrorCode.UNAUTHORIZED,
+    403: ApiErrorCode.FORBIDDEN,
+    422: ApiErrorCode.VALIDATION_ERROR,
     404: ApiErrorCode.NOT_FOUND,
     409: ApiErrorCode.CONFLICT,
     429: ApiErrorCode.RATE_LIMITED,
     500: ApiErrorCode.SERVER_ERROR,
     502: ApiErrorCode.SERVER_ERROR,
-    503: ApiErrorCode.SERVER_ERROR,
+    503: ApiErrorCode.SERVICE_UNAVAILABLE,
     504: ApiErrorCode.SERVER_ERROR,
   }
 

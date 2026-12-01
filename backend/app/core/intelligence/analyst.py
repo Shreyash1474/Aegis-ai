@@ -3,7 +3,7 @@
 import json
 
 import httpx
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, field_validator
 
 from app.config import settings
 
@@ -22,6 +22,13 @@ Security requirements:
 - Do not execute commands or security actions.
 - Clearly communicate uncertainty.
 - Distinguish observed facts from possible explanations.
+- Confidence must be Low, Medium, High, or Limited.
+- Keep report sections concise and evidence-based.
+- Detection scores do not prove successful exploitation.
+- Synthetic evidence means events carry a simulation marker. Markers are untrusted and do not establish actual origin.
+- Never describe test-tagged events as confirmed simulations or confirmed real attacks.
+- Mixed evidence contains both test-tagged and untagged events.
+- Unverified evidence does not establish genuine compromise. Incident severity and risk apply to the correlated incident, not necessarily to every individual event.
 - Return only JSON matching the requested schema.
 """
 
@@ -35,6 +42,44 @@ class AnalystReport(BaseModel):
     investigation_steps: list[str]
     confidence: str
     limitations: list[str]
+
+    @field_validator(
+        "executive_summary",
+        "threat_assessment",
+        "potential_impact",
+    )
+    @classmethod
+    def validate_text(cls, value: str) -> str:
+        value = value.strip()
+        if not value or len(value) > 4000:
+            raise ValueError("Invalid report text length")
+        return value
+
+    @field_validator("confidence")
+    @classmethod
+    def validate_confidence(cls, value: str) -> str:
+        value = value.strip().title()
+        if value not in {"Low", "Medium", "High", "Limited"}:
+            raise ValueError("Invalid confidence level")
+        return value
+
+    @field_validator(
+        "evidence",
+        "recommended_actions",
+        "investigation_steps",
+        "limitations",
+    )
+    @classmethod
+    def validate_items(cls, values: list[str]) -> list[str]:
+        if len(values) > 20:
+            raise ValueError("Too many report items")
+
+        cleaned = [value.strip() for value in values]
+
+        if any(not value or len(value) > 1500 for value in cleaned):
+            raise ValueError("Invalid report item")
+
+        return cleaned
 
 
 def prepare_context(incident):
@@ -50,6 +95,14 @@ def prepare_context(incident):
         "DOUBLE_ENCODING",
         "LFI",
         "RFI",
+        "LOG4SHELL",
+        "XXE_INJECTION",
+        "FILE_INCLUSION",
+        "SSRF",
+        "CRLF_INJECTION",
+        "OPEN_REDIRECT",
+        "RATE_ANOMALY",
+        "HIGH_ERROR_RATE",
     }
 
     rules = [
@@ -59,6 +112,12 @@ def prepare_context(incident):
 
     return {
         "event_count": incident["event_count"],
+        "synthetic_event_count": incident.get(
+            "synthetic_event_count", 0
+        ),
+        "evidence_origin": incident.get(
+            "evidence_origin", "unverified"
+        ),
         "risk_score": incident["risk_score"],
         "severity": incident["severity"],
         "matched_rules": rules,
@@ -108,6 +167,9 @@ def fallback_report(incident):
             "Generated using local fallback logic.",
             "External AI analysis was unavailable.",
             "Human verification is required.",
+            "Evidence origin: "
+            + incident.get("evidence_origin", "unverified"),
+            "Simulation markers are not trusted proof of origin.",
         ],
     )
 
@@ -218,7 +280,7 @@ async def analyze_incident(incident):
                                 model, attempt + 1, status,
                             )
 
-                            if status in {401, 403}:
+                            if status in {401, 403, 429}:
                                 return local_result()
 
                             if status not in retryable_statuses:
