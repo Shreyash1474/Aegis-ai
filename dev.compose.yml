@@ -25,7 +25,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-aegis}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devpassword}
     ports:
-      - "${POSTGRES_HOST_PORT:-16969}:5432"
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-16969}:5432"
     volumes:
       - postgres_dev:/var/lib/postgresql
     networks:
@@ -42,7 +42,7 @@ services:
     container_name: aegis-redis-dev
     command: redis-server --appendonly yes --maxmemory 128mb --maxmemory-policy noeviction
     ports:
-      - "${REDIS_HOST_PORT:-26969}:6379"
+      - "127.0.0.1:${REDIS_HOST_PORT:-26969}:6379"
     volumes:
       - redis_dev:/data
     networks:
@@ -73,9 +73,11 @@ services:
       GEOIP_DB_PATH: /usr/share/GeoIP/GeoLite2-City.mmdb
       GIT_PYTHON_REFRESH: quiet
       MODEL_DIR: /app/data/models
+      AUDIT_RETENTION_DAYS: ${AUDIT_RETENTION_DAYS:-90}
+      AUDIT_RETENTION_BATCH_SIZE: ${AUDIT_RETENTION_BATCH_SIZE:-1000}
       SKIP_AUTO_TRAIN: ${SKIP_AUTO_TRAIN:-false}
     ports:
-      - "${BACKEND_HOST_PORT:-36969}:8000"
+      - "127.0.0.1:${BACKEND_HOST_PORT:-36969}:8000"
     volumes:
       - ./backend:/app
       - model_data_dev:/app/data/models
@@ -104,7 +106,7 @@ services:
       VITE_API_TARGET: http://backend:8000
       CI: "true"
     ports:
-      - "${FRONTEND_HOST_PORT:-46969}:5173"
+      - "127.0.0.1:${FRONTEND_HOST_PORT:-46969}:5173"
     volumes:
       - ./frontend:/app
       - frontend_node_modules_dev:/app/node_modules

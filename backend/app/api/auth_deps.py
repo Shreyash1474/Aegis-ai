@@ -14,7 +14,7 @@ from app.core.security.audit import (
 from app.core.redis_manager import redis_manager
 from app.core.security.sessions import (
     SESSION_COOKIE_NAME,
-    get_session_user,
+    get_session_identity,
 )
 from app.models.user import User
 
@@ -46,22 +46,26 @@ async def require_authenticated_user(
     redis = require_redis()
 
     try:
-        user_id = await get_session_user(redis, token)
+        identity = await get_session_identity(redis, token)
     except RedisError:
         raise HTTPException(
             status_code=503,
             detail="Authentication service unavailable",
         ) from None
 
-    if user_id is None:
+    if identity is None:
         raise HTTPException(
             status_code=401,
             detail="Invalid or expired session",
         )
 
-    user = await session.get(User, user_id)
+    user = await session.get(User, identity.user_id)
 
-    if user is None or not user.is_active:
+    if (
+        user is None
+        or not user.is_active
+        or user.session_generation != identity.generation
+    ):
         raise HTTPException(
             status_code=401,
             detail="Invalid or expired session",

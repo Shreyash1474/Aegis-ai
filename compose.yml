@@ -48,14 +48,17 @@ services:
       dockerfile: infra/docker/fastapi.prod.dockerfile
     container_name: aegis-backend
     environment:
-      ENV: ${ENV:-production}
-      DEBUG: ${DEBUG:-false}
+      ENV: production
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?PUBLIC_ORIGIN required}
+      DEBUG: "false"
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       API_KEY: ${API_KEY:?API_KEY required}
-      AUTH_TELEMETRY_SECRET: ${AUTH_TELEMETRY_SECRET:-}
+      AUTH_TELEMETRY_SECRET: ${AUTH_TELEMETRY_SECRET:?AUTH_TELEMETRY_SECRET required}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
       MODEL_DIR: /app/data/models
+      AUDIT_RETENTION_DAYS: ${AUDIT_RETENTION_DAYS:-90}
+      AUDIT_RETENTION_BATCH_SIZE: ${AUDIT_RETENTION_BATCH_SIZE:-1000}
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-aegis}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-aegis_ai}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379}
       NGINX_LOG_PATH: /var/log/nginx/access.log

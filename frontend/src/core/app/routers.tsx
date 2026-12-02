@@ -61,6 +61,10 @@ const routes: RouteObject[] = [
                 path: ROUTES.AUDIT,
                 lazy: () => import('@/pages/audit'),
               },
+              {
+                path: ROUTES.USERS,
+                lazy: () => import('@/pages/users'),
+              },
             ],
           },
           {

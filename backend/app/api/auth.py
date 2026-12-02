@@ -68,7 +68,11 @@ def require_same_origin(request: Request) -> None:
             detail="Origin required",
         )
 
-    expected = f"{request.url.scheme}://{request.url.netloc}"
+    expected = (
+        settings.public_origin
+        if settings.env == "production"
+        else f"{request.url.scheme}://{request.url.netloc}"
+    )
 
     if origin != expected:
         raise HTTPException(
@@ -218,7 +222,11 @@ async def login(
         if old_token:
             await revoke_session(redis, old_token)
 
-        token = await create_session(redis, user.id)
+        token = await create_session(
+            redis,
+            user.id,
+            user.session_generation,
+        )
 
     except (RedisError, RuntimeError):
         raise HTTPException(

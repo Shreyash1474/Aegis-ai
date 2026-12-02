@@ -1,6 +1,6 @@
 """User account model for AEGIS-AI authentication."""
 
-from sqlalchemy import CheckConstraint, UniqueConstraint
+from sqlalchemy import BigInteger, CheckConstraint, UniqueConstraint
 from sqlmodel import Field
 
 from app.models.base import TimestampedModel
@@ -32,6 +32,13 @@ class User(TimestampedModel, table=True):
             "username = lower(username)",
             name="ck_users_username_lowercase",
         ),
+    )
+
+    session_generation: int = Field(
+        default=1,
+        sa_type=BigInteger,
+        nullable=False,
+        repr=False,
     )
 
     username: str = Field(

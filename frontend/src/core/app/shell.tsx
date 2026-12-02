@@ -30,6 +30,7 @@ import {
   LuShieldAlert,
   LuScanSearch,
   LuShieldCheck,
+  LuUsers,
   LuCodeXml,
   LuGithub,
 } from 'react-icons/lu'
@@ -45,6 +46,7 @@ const NAV_ITEMS = [
   { path: ROUTES.PHISHING, label: 'Phishing Intelligence', icon: LuScanSearch },
   { path: ROUTES.MODELS, label: 'ML Models', icon: LuCpu },
   { path: ROUTES.AUDIT, label: 'Security Audit Logs', icon: LuShieldCheck },
+  { path: ROUTES.USERS, label: 'User Management', icon: LuUsers },
 ]
 
 function ShellErrorFallback({ error }: { error: unknown }): React.ReactElement {

@@ -47,7 +47,8 @@ class Settings(BaseSettings):
     debug: bool = False
     host: str = "0.0.0.0"
     port: int = 8000
-    api_key: str = ""
+    public_origin: str = ""
+    api_key: str = Field(default="", repr=False)
     registration_enabled: bool = False
     registration_rate_limit: int = 5
     audit_retention_enabled: bool = False
@@ -59,7 +60,7 @@ class Settings(BaseSettings):
         default=1000, ge=1, le=5000
     )
     auth_telemetry_secret: str = Field(default="", repr=False)
-    gemini_api_key: str = ""
+    gemini_api_key: str = Field(default="", repr=False)
     gemini_model: str = "gemini-3.5-flash-lite"
     gemini_fallback_model: str = "gemini-3.1-flash-lite"
     log_level: str = "INFO"
@@ -102,6 +103,25 @@ class Settings(BaseSettings):
             raise ValueError(
                 f"Ensemble weights must sum to 1.0, got {total:.6f}"
             )
+        if self.env == "production":
+            from urllib.parse import urlsplit
+
+            origin = urlsplit(self.public_origin)
+
+            if (
+                origin.scheme != "https"
+                or not origin.hostname
+                or origin.username is not None
+                or origin.password is not None
+                or origin.path
+                or origin.query
+                or origin.fragment
+                or self.public_origin != f"https://{origin.netloc}"
+            ):
+                raise ValueError(
+                    "Production requires a valid HTTPS PUBLIC_ORIGIN"
+                )
+
         return self
 
 

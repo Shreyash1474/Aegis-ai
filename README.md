@@ -323,3 +323,62 @@ and backups before using it.
 Suppression counters are cumulative Redis-confirmed statistics.
 They may reset following Redis data loss and do not capture every
 audit logging failure.
+
+## Platform Security and Identity Management
+
+AEGIS-AI implements a layered security architecture
+for authenticated security operations.
+
+### Identity and access management
+
+- Argon2id password hashing.
+- Server-side Redis sessions with cryptographically
+  random session tokens.
+- HttpOnly and SameSite authentication cookies,
+  with Secure cookies in production.
+- Eight-hour absolute session expiration.
+- Role-based access control for administrators,
+  analysts and demonstration users.
+- Administrator-controlled account activation.
+- Persistent PostgreSQL session generations that
+  prevent revoked sessions from becoming valid
+  after account reactivation.
+- Protected REST endpoints and WebSocket connections.
+- Origin validation for sensitive browser operations.
+
+### Security monitoring
+
+- Login rate limiting.
+- Behavioural brute-force and credential stuffing
+  detection with MITRE ATT&CK mappings.
+- Administrator security audit dashboard.
+- Audit event filtering and pagination.
+- Audit flood protection and suppression monitoring.
+- Configurable manual audit retention with dry-run support.
+
+### Deployment safeguards
+
+- Loopback-only development port configuration.
+- Explicit HTTPS public origin for production.
+- Nginx security headers and request size restrictions.
+- Bounded Redis memory configuration.
+- Server-side management of Gemini credentials.
+- Session authentication for security intelligence features.
+
+### Validation
+
+The Module 6 security regression suite passed
+280 automated tests. Frontend TypeScript validation
+and both Docker Compose configuration checks passed.
+
+### Remaining deployment requirements
+
+Public registration remains disabled until infrastructure
+isolation is implemented and verified.
+
+Production TLS, trusted proxy handling, runtime network
+restrictions and infrastructure isolation require
+deployment validation.
+
+Automatic inactivity logout is scheduled for final testing.
+The public demonstration uses simulated security data.

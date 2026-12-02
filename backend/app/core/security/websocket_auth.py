@@ -5,10 +5,11 @@ import logging
 
 from fastapi import WebSocket
 
+from app.config import settings
 from app.core.redis_manager import redis_manager
 from app.core.security.sessions import (
     SESSION_COOKIE_NAME,
-    get_session_user,
+    get_session_identity,
 )
 from app.models.user import User
 
@@ -29,7 +30,11 @@ def valid_websocket_origin(websocket: WebSocket) -> bool:
     if scheme is None:
         return False
 
-    expected = f"{scheme}://{websocket.url.netloc}"
+    expected = (
+        settings.public_origin
+        if settings.env == "production"
+        else f"{scheme}://{websocket.url.netloc}"
+    )
 
     return websocket.headers.get("origin") == expected
 
@@ -51,20 +56,21 @@ async def authorize_alert_socket(
 
     try:
         async with asyncio.timeout(AUTH_TIMEOUT_SECONDS):
-            user_id = await get_session_user(redis, token)
+            identity = await get_session_identity(redis, token)
 
-            if user_id is None:
+            if identity is None:
                 return False
 
             factory = websocket.app.state.session_factory
 
             async with factory() as session:
-                user = await session.get(User, user_id)
+                user = await session.get(User, identity.user_id)
 
                 return bool(
                     user is not None
                     and user.is_active
                     and user.role == "admin"
+                    and user.session_generation == identity.generation
                 )
 
     except Exception as exc:
