@@ -26,6 +26,8 @@ export const WebSocketAlertSchema = z.object({
   threat_score: z.number(),
   severity: z.string(),
   component_scores: z.record(z.string(), z.number()),
+  matched_rules: z.array(z.string()).default([]),
+  test_tagged: z.boolean().default(false),
 })
 
 export type WebSocketAlert = z.infer<typeof WebSocketAlertSchema>

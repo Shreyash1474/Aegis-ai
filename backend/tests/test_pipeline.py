@@ -147,3 +147,130 @@ async def test_attack_line_scored_high() -> None:
     assert len(results) == 1
     assert results[0].rule_result.severity == "HIGH"
     assert "SQL_INJECTION" in results[0].rule_result.matched_rules
+
+
+from unittest.mock import AsyncMock, Mock
+from redis.exceptions import ConnectionError, ResponseError
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "failure",
+    [
+        ConnectionError("Simulated Redis outage"),
+        ResponseError("Simulated Redis memory exhaustion"),
+    ],
+)
+async def test_aggregation_failure_preserves_detection(
+    failure, monkeypatch
+):
+    results = []
+    pipeline = await _make_pipeline(results)
+
+    monkeypatch.setattr(
+        pipeline._aggregator,
+        "record_and_aggregate",
+        AsyncMock(side_effect=failure),
+    )
+
+    inference = Mock()
+    inference.is_loaded = True
+    pipeline._inference_engine = inference
+
+    await pipeline.raw_queue.put(SQLI_LINE)
+    await pipeline.stop()
+
+    assert len(results) == 1
+
+    result = results[0]
+
+    assert "SQL_INJECTION" in result.rule_result.matched_rules
+    assert result.final_score >= 0.70
+    assert result.detection_mode == "rules"
+    assert result.features["aggregation_available"] is False
+    assert len(result.feature_vector) == 35
+
+    inference.predict.assert_not_called()
+
+    assert pipeline.stats["aggregation_errors"] == 1
+    assert pipeline.stats["enrich_errors"] == 0
+    assert pipeline.stats["dispatched"] == 1
+
+
+@pytest.mark.asyncio
+async def test_aggregation_recovers_after_failure(monkeypatch):
+    results = []
+    pipeline = await _make_pipeline(results)
+
+    original = pipeline._aggregator.record_and_aggregate
+    attempts = 0
+
+    async def temporary_failure(*args, **kwargs):
+        nonlocal attempts
+        attempts += 1
+
+        if attempts == 1:
+            raise ConnectionError("Temporary Redis failure")
+
+        return await original(*args, **kwargs)
+
+    monkeypatch.setattr(
+        pipeline._aggregator,
+        "record_and_aggregate",
+        temporary_failure,
+    )
+
+    await pipeline.raw_queue.put(SQLI_LINE)
+    await pipeline.raw_queue.put(VALID_LINE)
+    await pipeline.stop()
+
+    assert len(results) == 2
+    assert results[0].features["aggregation_available"] is False
+    assert results[1].features["aggregation_available"] is True
+    assert pipeline.stats["aggregation_errors"] == 1
+    assert pipeline.stats["enrich_errors"] == 0
+    assert pipeline.stats["dispatched"] == 2
+
+
+@pytest.mark.asyncio
+async def test_distributed_flood_pipeline(monkeypatch):
+    from app.core.features import distributed
+
+    monkeypatch.setattr(
+        distributed, "monotonic", lambda: 100.0
+    )
+
+    results = []
+    pipeline = await _make_pipeline(results)
+
+    for i in range(600):
+        source = f"192.0.2.{1 + i % 25}"
+
+        line = (
+            f'{source} - - [11/Feb/2026:14:30:00 +0000] '
+            '"GET /synthetic-distributed-check HTTP/1.1" '
+            '503 128 "-" "AEGIS-AI-SYNTHETIC-TEST/1.0"'
+        )
+
+        await pipeline.raw_queue.put(line)
+
+    await pipeline.stop()
+
+    assert len(results) == 600
+
+    detected = [
+        result for result in results
+        if "HTTP_DDOS" in result.rule_result.matched_rules
+    ]
+
+    assert detected
+
+    final = results[-1]
+
+    assert final.features["target_requests_1m"] == 600
+    assert final.features["target_unique_sources_1m"] == 25
+    assert final.features["target_server_error_rate_1m"] == 1.0
+    assert final.final_score >= 0.75
+    assert len(final.feature_vector) == 35
+    assert pipeline.stats["score_errors"] == 0
+    assert pipeline.stats["enrich_errors"] == 0

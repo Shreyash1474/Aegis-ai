@@ -1,6 +1,14 @@
 """AEGIS-AI MITRE ATT&CK candidate technique mapping."""
 
 TECHNIQUES = {
+    "T1499.002": (
+        "Service Exhaustion Flood",
+        "Impact",
+    ),
+    "T1110.004": (
+        "Credential Stuffing",
+        "Credential Access",
+    ),
     "T1190": (
         "Exploit Public-Facing Application",
         "Initial Access",
@@ -20,6 +28,9 @@ TECHNIQUES = {
 }
 
 RULE_MAPPING = {
+    "http_dos": "T1499.002",
+    "http_ddos": "T1499.002",
+    "credential_stuffing": "T1110.004",
     "sql_injection": "T1190",
     "log4shell": "T1190",
     "xxe_injection": "T1190",
@@ -63,7 +74,7 @@ def map_techniques(matched_rules):
                     "matched_rules": [],
                     "reference": (
                         "https://attack.mitre.org/techniques/"
-                        f"{technique_id}/"
+                        f"{technique_id.replace(chr(46), chr(47))}/"
                     ),
                 }
 

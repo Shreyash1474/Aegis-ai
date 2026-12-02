@@ -15,7 +15,7 @@ Connects to:
   services/stats_service - constructs StatsResponse
 """
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class SeverityBreakdown(BaseModel):
@@ -46,6 +46,13 @@ class PathStatEntry(BaseModel):
     count: int
 
 
+class AttackCategoryEntry(BaseModel):
+    """Number of stored events matching an attack category."""
+
+    category: str
+    count: int
+
+
 class StatsResponse(BaseModel):
     """
     Aggregate threat statistics for a given time range.
@@ -57,3 +64,6 @@ class StatsResponse(BaseModel):
     severity_breakdown: SeverityBreakdown
     top_source_ips: list[IPStatEntry]
     top_attacked_paths: list[PathStatEntry]
+    attack_categories: list[AttackCategoryEntry] = Field(
+        default_factory=list
+    )

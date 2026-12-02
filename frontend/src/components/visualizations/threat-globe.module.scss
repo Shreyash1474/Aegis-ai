@@ -303,3 +303,42 @@
     transition: none;
   }
 }
+
+
+.geoCoverage {
+  display: grid;
+  gap: 10px;
+  padding: 12px 16px;
+
+  > small {
+    color: #94a3b8;
+    font-size: 11px;
+    line-height: 1.5;
+  }
+}
+
+.geoMetrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px;
+    background: #08090c;
+    border: 1px solid #292d37;
+    border-radius: 8px;
+  }
+
+  small {
+    color: #94a3b8;
+    font-size: 11px;
+  }
+
+  strong {
+    color: #f1f5f9;
+    font-size: 20px;
+  }
+}

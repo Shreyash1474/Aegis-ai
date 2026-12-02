@@ -182,3 +182,67 @@ async def test_retrain_returns_202(db_client) -> None:
     data = response.json()
     assert data["status"] == "accepted"
     assert len(data["job_id"]) == 32
+
+
+@pytest.mark.asyncio
+async def test_stats_attack_categories(
+    db_session, db_client
+) -> None:
+    """Count distinct events per category without duplication."""
+
+    rule_sets = [
+        ["SQL_INJECTION", "SQL_INJECTION", "HTTP_DOS"],
+        ["SQL_INJECTION"],
+        ["HTTP_DDOS"],
+        [],
+        None,
+    ]
+
+    for rules in rule_sets:
+        event = ThreatEvent(
+            id=uuid.uuid4(),
+            created_at=datetime.now(UTC),
+            source_ip="192.0.2.10",
+            request_method="GET",
+            request_path="/synthetic-test",
+            status_code=503,
+            response_size=128,
+            user_agent="AEGIS-AI-SYNTHETIC-TEST/1.0",
+            threat_score=0.85,
+            severity="HIGH",
+            component_scores={},
+            feature_vector=[0.0] * 35,
+            matched_rules=rules,
+        )
+        db_session.add(event)
+
+    await db_session.commit()
+
+    response = await db_client.get(
+        "/stats", params={"range": "24h"}
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["threats_stored"] == 5
+
+    categories = {
+        item["category"]: item["count"]
+        for item in data["attack_categories"]
+    }
+
+    assert categories == {
+        "SQL_INJECTION": 2,
+        "HTTP_DOS": 1,
+        "HTTP_DDOS": 1,
+    }
+
+
+@pytest.mark.asyncio
+async def test_stats_empty_categories(db_client) -> None:
+    response = await db_client.get("/stats")
+
+    assert response.status_code == 200
+    assert response.json()["attack_categories"] == []

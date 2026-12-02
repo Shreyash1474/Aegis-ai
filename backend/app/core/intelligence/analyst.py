@@ -29,6 +29,17 @@ Security requirements:
 - Never describe test-tagged events as confirmed simulations or confirmed real attacks.
 - Mixed evidence contains both test-tagged and untagged events.
 - Unverified evidence does not establish genuine compromise. Incident severity and risk apply to the correlated incident, not necessarily to every individual event.
+- HTTP_DOS indicates possible application-layer service exhaustion, not confirmed downtime.
+- HTTP_DDOS indicates possible distributed HTTP flooding, not confirmed attacker coordination.
+- For flood indicators, recommend reviewing service availability, request rates, resource utilization and rate-limiting controls.
+- BRUTE_FORCE indicates repeated authentication failure patterns, not confirmed account compromise.
+- CREDENTIAL_STUFFING indicates suspicious multi-account authentication behavior, not proof of stolen credentials.
+- For authentication threats, recommend reviewing authentication logs, MFA coverage and account protection controls.
+- SUSPICIOUS_BOT indicates potentially automated suspicious requests. Legitimate automation remains possible.
+- MITRE ATT&CK mappings are candidate classifications, not confirmed adversary actions.
+- Incident correlation currently groups events by source IP. Do not infer a complete distributed attack campaign from a single incident.
+- Do not invent request rates, account counts, error rates or other measurements absent from the supplied evidence.
+- Distinguish application-layer HTTP floods from network-layer volumetric attacks.
 - Return only JSON matching the requested schema.
 """
 
@@ -91,6 +102,10 @@ def prepare_context(incident):
         "PATH_TRAVERSAL",
         "COMMAND_INJECTION",
         "BRUTE_FORCE",
+        "HTTP_DOS",
+        "HTTP_DDOS",
+        "CREDENTIAL_STUFFING",
+        "SUSPICIOUS_BOT",
         "SCANNER_UA",
         "DOUBLE_ENCODING",
         "LFI",

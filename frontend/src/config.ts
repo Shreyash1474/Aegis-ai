@@ -57,6 +57,7 @@ export const ROUTES = {
   DASHBOARD: '/',
   THREATS: '/threats',
   INCIDENTS: '/incidents',
+  PHISHING: '/phishing',
   MODELS: '/models',
 } as const
 

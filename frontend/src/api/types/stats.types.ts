@@ -32,6 +32,15 @@ export const PathStatEntrySchema = z.object({
   count: z.number().int(),
 })
 
+export const AttackCategoryEntrySchema = z.object({
+  category: z.string(),
+  count: z.number().int().nonnegative(),
+})
+
+export type AttackCategoryEntry = z.infer<
+  typeof AttackCategoryEntrySchema
+>
+
 export const StatsResponseSchema = z.object({
   time_range: z.string(),
   threats_stored: z.number().int(),
@@ -39,6 +48,7 @@ export const StatsResponseSchema = z.object({
   severity_breakdown: SeverityBreakdownSchema,
   top_source_ips: z.array(IPStatEntrySchema),
   top_attacked_paths: z.array(PathStatEntrySchema),
+  attack_categories: z.array(AttackCategoryEntrySchema).default([]),
 })
 
 export type SeverityBreakdown = z.infer<typeof SeverityBreakdownSchema>

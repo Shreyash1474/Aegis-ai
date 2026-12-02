@@ -25,6 +25,7 @@ import { AlertFeed, StatCard } from '@/components'
 import { ThreatGlobe } from '@/components/visualizations/threat-globe'
 import { ThreatRadar } from '@/components/visualizations/threat-radar'
 import { AttackGraph } from '@/components/visualizations/attack-graph'
+import { AttackCategories } from '@/components/visualizations/attack-categories'
 import styles from './dashboard.module.scss'
 
 function SeverityBar({
@@ -115,11 +116,23 @@ function RankedList({
 export function Component(): React.ReactElement {
   const { data: stats, isLoading: statsLoading } = useStats()
   const { data: modelStatus } = useModelStatus()
-  const { alerts, isConnected, connectionError } = useAlerts()
+  const {
+    alerts,
+    isConnected,
+    connectionError,
+    connectionStatus,
+  } = useAlerts()
   const {
     data: threatData,
     refetch: refetchThreats,
   } = useThreats({ limit: 100 })
+
+  const {
+    data: mappedThreatData,
+    refetch: refetchMappedThreats,
+    isError: mappedThreatError,
+    isLoading: mappedThreatLoading,
+  } = useThreats({ limit: 100, mapped_only: true })
 
   const latestAlertId = alerts[0]?.id
 
@@ -128,13 +141,14 @@ export function Component(): React.ReactElement {
 
     const timer = window.setTimeout(() => {
       void refetchThreats()
+      void refetchMappedThreats()
     }, 750)
 
     return () => window.clearTimeout(timer)
-  }, [latestAlertId, refetchThreats])
+  }, [latestAlertId, refetchThreats, refetchMappedThreats])
 
   const globePoints = useMemo(() => {
-    return (threatData?.items ?? []).flatMap((threat) => {
+    return (mappedThreatData?.items ?? []).flatMap((threat) => {
       const { lat, lon } = threat.geo
 
       if (
@@ -163,7 +177,7 @@ export function Component(): React.ReactElement {
         ),
       }]
     })
-  }, [threatData])
+  }, [mappedThreatData])
 
   if (statsLoading || !stats) {
     return <div className={styles.loading}>Loading dashboard...</div>
@@ -189,7 +203,13 @@ export function Component(): React.ReactElement {
       </div>
 
       <div className={styles.intelligenceGrid}>
-        <ThreatGlobe points={globePoints} />
+        <ThreatGlobe
+          points={globePoints}
+          totalEvents={threatData?.total}
+          mappedEvents={mappedThreatData?.total}
+          loading={mappedThreatLoading}
+          queryError={mappedThreatError}
+        />
 
         <section className={styles.intelligencePanel}>
           <span className={styles.panelEyebrow}>
@@ -223,9 +243,12 @@ export function Component(): React.ReactElement {
                 ? styles.onlineDot
                 : styles.offlineDot}
             />
-            {isConnected
-              ? 'Live alert stream connected'
-              : 'Live alert stream disconnected'}
+            {{
+              connected: 'Live alert stream connected',
+              connecting: 'Connecting to alert stream...',
+              reconnecting: 'Reconnecting to alert stream...',
+              disconnected: 'Live alert stream disconnected',
+            }[connectionStatus]}
           </div>
         </section>
       </div>
@@ -241,8 +264,19 @@ export function Component(): React.ReactElement {
         />
       </div>
 
+      <AttackCategories
+        categories={stats.attack_categories}
+        total={stats.threats_stored}
+        timeRange={stats.time_range}
+      />
+
       <div className={styles.bottomRow}>
-        <AlertFeed alerts={alerts} isConnected={isConnected} maxHeight="360px" />
+        <AlertFeed
+          alerts={alerts}
+          isConnected={isConnected}
+          connectionStatus={connectionStatus}
+          maxHeight="480px"
+        />
 
         <div className={styles.lists}>
           <RankedList

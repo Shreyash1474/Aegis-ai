@@ -15,16 +15,18 @@ paths ordered by frequency
 Connects to:
   models/threat_event  - ThreatEvent queries
   schemas/stats        - StatsResponse, SeverityBreakdown,
-                          IPStatEntry, PathStatEntry
+                          AttackCategoryEntry,
+    IPStatEntry, PathStatEntry
   api/stats            - called from GET /stats endpoint
 """
 
 from datetime import datetime, timedelta, UTC
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.threat_event import ThreatEvent
+from app.schemas.stats import AttackCategoryEntry
 from app.schemas.stats import (
     IPStatEntry,
     PathStatEntry,
@@ -39,6 +41,56 @@ _RANGE_MAP: dict[str, timedelta] = {
     "7d": timedelta(days=7),
     "30d": timedelta(days=30),
 }
+
+
+async def get_attack_categories(
+    session: AsyncSession,
+    cutoff: datetime,
+) -> list[AttackCategoryEntry]:
+    """Count distinct stored events per matched rule."""
+
+    dialect = session.get_bind().dialect.name
+
+    if dialect == "postgresql":
+        query = text("""
+            SELECT rule.value AS category,
+                   COUNT(DISTINCT t.id) AS count
+            FROM threat_events AS t
+            CROSS JOIN LATERAL json_array_elements_text(
+                CASE
+                    WHEN json_typeof(t.matched_rules) = 'array'
+                    THEN t.matched_rules
+                    ELSE '[]'::json
+                END
+            ) AS rule(value)
+            WHERE t.created_at >= :cutoff
+            GROUP BY rule.value
+            ORDER BY count DESC, category ASC
+        """)
+    elif dialect == "sqlite":
+        query = text("""
+            SELECT rule.value AS category,
+                   COUNT(DISTINCT t.id) AS count
+            FROM threat_events AS t
+            CROSS JOIN json_each(t.matched_rules) AS rule
+            WHERE t.created_at >= :cutoff
+              AND json_type(t.matched_rules) = 'array'
+              AND rule.type = 'text'
+            GROUP BY rule.value
+            ORDER BY count DESC, category ASC
+        """)
+    else:
+        raise RuntimeError("Unsupported statistics database")
+
+    rows = (
+        await session.execute(query, {"cutoff": cutoff})
+    ).all()
+
+    return [
+        AttackCategoryEntry(category=row[0], count=row[1])
+        for row in rows
+        if isinstance(row[0], str) and row[0]
+    ]
 
 
 async def get_stats(
@@ -81,7 +133,12 @@ async def get_stats(
             ThreatEvent.request_path).order_by(func.count().desc()).limit(10))
     path_rows = (await session.execute(path_q)).all()
 
+    attack_categories = await get_attack_categories(
+        session, cutoff
+    )
+
     return StatsResponse(
+        attack_categories=attack_categories,
         time_range=time_range,
         threats_stored=total,
         threats_detected=threats_detected,

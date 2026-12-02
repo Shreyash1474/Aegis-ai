@@ -61,12 +61,20 @@ function groupLocations(points: GlobePoint[]) {
 
 interface Props {
   points?: GlobePoint[]
+  totalEvents?: number
+  mappedEvents?: number
+  loading?: boolean
+  queryError?: boolean
 }
 
 const EMPTY_POINTS: GlobePoint[] = []
 
 export function ThreatGlobe({
   points = EMPTY_POINTS,
+  totalEvents,
+  mappedEvents,
+  loading = false,
+  queryError = false,
 }: Props) {
   const hostRef = useRef<HTMLDivElement>(null)
   const controlsRef = useRef<OrbitControls | null>(null)
@@ -613,6 +621,41 @@ export function ThreatGlobe({
         </button>
       </div>
 
+      <div className={styles.geoCoverage}>
+        <div className={styles.geoMetrics}>
+          <div>
+            <small>Mapped events</small>
+            <strong>{mappedEvents ?? '—'}</strong>
+          </div>
+          <div>
+            <small>Unmapped events</small>
+            <strong>
+              {totalEvents !== undefined &&
+              mappedEvents !== undefined
+                ? Math.max(0, totalEvents - mappedEvents)
+                : '—'}
+            </strong>
+          </div>
+          <div>
+            <small>Visible locations</small>
+            <strong>{locationGroups.length}</strong>
+          </div>
+        </div>
+        <small>
+          Latest 100 mapped events across stored history.
+          Locations are approximate GeoIP estimates.
+        </small>
+        {queryError ? (
+          <small role="alert">
+            Unable to refresh geographical data.
+          </small>
+        ) : loading ? (
+          <small>Loading geographical intelligence...</small>
+        ) : points.length === 0 ? (
+          <small>No geographically mapped events available.</small>
+        ) : null}
+      </div>
+
       <div className={styles.viewport}>
         <div ref={hostRef} className={styles.canvas} />
 
@@ -729,7 +772,7 @@ export function ThreatGlobe({
         <span>
           {points.length
             ? `${Math.min(points.length, 200)} mapped events / ${locationGroups.length} locations`
-            : 'Awaiting geolocated threats'}
+            : queryError ? 'Geographical data unavailable' : loading ? 'Loading mapped events' : 'No mapped events available'}
         </span>
       </div>
     </section>

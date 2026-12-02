@@ -19,7 +19,7 @@ from datetime import datetime
 from uuid import UUID
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class WebSocketAlert(BaseModel):
@@ -36,3 +36,5 @@ class WebSocketAlert(BaseModel):
     threat_score: float
     severity: str
     component_scores: dict[str, float]
+    matched_rules: list[str] = Field(default_factory=list)
+    test_tagged: bool = False

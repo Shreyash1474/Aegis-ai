@@ -18,86 +18,210 @@
 // pages/dashboard
 // ===================
 
-import { useEffect, useRef } from 'react'
+import { useState } from 'react'
+import { useThreat } from '@/api/hooks/useThreats'
+import { ThreatDetail } from './threat-detail'
 import type { WebSocketAlert } from '@/api/types'
+import { LuActivity, LuShieldAlert } from 'react-icons/lu'
 import styles from './alert-feed.module.scss'
 import { SeverityBadge } from './severity-badge'
 
 interface AlertFeedProps {
   alerts: WebSocketAlert[]
   isConnected: boolean
+  connectionStatus?: string
   maxHeight?: string
 }
 
-function formatTime(timestamp: string): string {
-  return new Date(timestamp).toLocaleTimeString()
+const RULE_LABELS: Record<string, string> = {
+  HTTP_DOS: 'HTTP Denial of Service',
+  HTTP_DDOS: 'Distributed HTTP Flood',
+  SQL_INJECTION: 'SQL Injection',
+  XSS: 'Cross-Site Scripting',
+  PATH_TRAVERSAL: 'Path Traversal',
+  COMMAND_INJECTION: 'Command Injection',
+  BRUTE_FORCE: 'Brute Force',
+  CREDENTIAL_STUFFING: 'Credential Stuffing',
+  SUSPICIOUS_BOT: 'Suspicious Bot Activity',
+  RATE_ANOMALY: 'Request Rate Anomaly',
+  HIGH_ERROR_RATE: 'High Error Rate',
 }
 
-const METHOD_STYLES: Record<string, string> = {
-  GET: styles.methodGet,
-  POST: styles.methodPost,
-  PUT: styles.methodPut,
-  DELETE: styles.methodDelete,
-  PATCH: styles.methodPatch,
-  HEAD: styles.methodHead,
-  OPTIONS: styles.methodOptions,
+function ruleLabel(rule: string) {
+  return RULE_LABELS[rule] ?? rule.replaceAll('_', ' ')
 }
 
 export function AlertFeed({
   alerts,
   isConnected,
+  connectionStatus,
   maxHeight,
 }: AlertFeedProps): React.ReactElement {
-  const listRef = useRef<HTMLDivElement>(null)
+  const [selectedId, setSelectedId] =
+    useState<string | null>(null)
 
-  const alertCount = alerts.length
-  // biome-ignore lint/correctness/useExhaustiveDependencies: scroll on new alerts
-  useEffect(() => {
-    if (listRef.current) {
-      listRef.current.scrollTop = 0
-    }
-  }, [alertCount])
+  const investigation = useThreat(selectedId)
+
+  const status = connectionStatus ??
+    (isConnected ? 'connected' : 'disconnected')
+
+  const statusLabel =
+    status === 'connected' ? 'LIVE' :
+    status === 'connecting' ? 'CONNECTING' :
+    status === 'reconnecting' ? 'RECONNECTING' :
+    'OFFLINE'
+
+  const highCount = alerts.filter(
+    (alert) => alert.severity === 'HIGH',
+  ).length
 
   return (
-    <div className={styles.feed}>
-      <div className={styles.header}>
-        <h3 className={styles.title}>Live Alerts</h3>
+    <section className={styles.feed}>
+      <header className={styles.header}>
+        <div>
+          <span className={styles.eyebrow}>
+            REAL-TIME THREAT INTELLIGENCE
+          </span>
+          <h3 className={styles.title}>
+            <LuActivity /> Live Alerts
+          </h3>
+        </div>
         <span
-          className={`${styles.status} ${isConnected ? styles.connected : styles.disconnected}`}
-        />
+          className={styles.connection}
+          data-status={status}
+          role="status"
+        >
+          <span className={styles.dot} />
+          {statusLabel}
+        </span>
+      </header>
+
+      <div className={styles.summary}>
+        <span>Recent alerts: <strong>{alerts.length}</strong></span>
+        <span>High risk: <strong>{highCount}</strong></span>
       </div>
 
       <div
-        ref={listRef}
         className={styles.list}
         style={maxHeight ? { maxHeight } : undefined}
       >
         {alerts.length === 0 ? (
-          <div className={styles.empty}>Waiting for alerts...</div>
-        ) : (
-          alerts.map((alert, i) => (
-            <div
-              key={alert.id ?? `${alert.timestamp}-${i}`}
-              className={styles.row}
+          <div className={styles.empty}>
+            <LuShieldAlert size={34} />
+            <strong>
+              {isConnected
+                ? 'Monitoring for threats'
+                : 'Awaiting live connection'}
+            </strong>
+            <span>
+              New threat notifications will appear here.
+            </span>
+          </div>
+        ) : alerts.map((alert, i) => {
+          const severity =
+            alert.severity === 'HIGH' ? 'HIGH' :
+            alert.severity === 'MEDIUM' ? 'MEDIUM' :
+            'LOW'
+
+          const score = Math.round(
+            Math.max(0, Math.min(1, alert.threat_score)) * 100,
+          )
+
+          return (
+            <article
+              key={alert.id ?? alert.timestamp + '-' + i}
+              className={styles.alertCard}
+              data-severity={severity}
             >
-              <span className={styles.time}>{formatTime(alert.timestamp)}</span>
-              <span className={styles.ip}>{alert.source_ip}</span>
-              <span
-                className={`${styles.method} ${METHOD_STYLES[alert.request_method] ?? ''}`}
+              <div className={styles.cardHeader}>
+                <LuShieldAlert className={styles.alertIcon} />
+                <strong>
+                  {alert.matched_rules.length
+                    ? ruleLabel(alert.matched_rules[0])
+                    : 'Anomalous Request'}
+                </strong>
+                <SeverityBadge severity={severity} />
+              </div>
+
+              <div className={styles.metadata}>
+                <span>{alert.source_ip}</span>
+                <time dateTime={alert.timestamp}>
+                  {new Date(alert.timestamp).toLocaleTimeString()}
+                </time>
+              </div>
+
+              <div className={styles.request}>
+                <strong>{alert.request_method}</strong>
+                <span>{alert.request_path}</span>
+              </div>
+
+              <div className={styles.rules}>
+                {alert.matched_rules.map((rule) => (
+                  <span key={rule}>{ruleLabel(rule)}</span>
+                ))}
+              </div>
+
+              <div className={styles.riskHeader}>
+                <span>Threat score</span>
+                <strong>{score}/100</strong>
+              </div>
+
+              <div
+                className={styles.riskTrack}
+                role="meter"
+                aria-label="Threat score"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={score}
               >
-                {alert.request_method}
-              </span>
-              <span className={styles.path}>{alert.request_path}</span>
-              <SeverityBadge
-                severity={alert.severity as 'HIGH' | 'MEDIUM' | 'LOW'}
-              />
-              <span className={styles.score}>
-                {alert.threat_score.toFixed(2)}
-              </span>
-            </div>
-          ))
-        )}
+                <div style={{ width: score + '%' }} />
+              </div>
+
+              <div className={styles.cardFooter}>
+                {alert.test_tagged
+                  ? 'Test-tagged activity'
+                  : 'Unverified activity'}
+
+                <button
+                  type="button"
+                  className={styles.investigate}
+                  disabled={!alert.id}
+                  onClick={() => setSelectedId(alert.id ?? null)}
+                >
+                  Investigate
+                </button>
+              </div>
+            </article>
+          )
+        })}
       </div>
-    </div>
+
+      {selectedId && !investigation.data && (
+        <div className={styles.investigationStatus} role="status">
+          <span>
+            {investigation.isError
+              ? 'Unable to retrieve stored threat details.'
+              : 'Retrieving threat intelligence...'}
+          </span>
+          <button
+            type="button"
+            className={styles.investigate}
+            onClick={() => setSelectedId(null)}
+          >
+            Cancel
+          </button>
+        </div>
+      )}
+
+      <ThreatDetail
+        threat={selectedId ? investigation.data ?? null : null}
+        onClose={() => setSelectedId(null)}
+      />
+
+      <footer className={styles.footer}>
+        Recent delivered notifications. Repeated flood
+        alerts may be suppressed.
+      </footer>
+    </section>
   )
 }

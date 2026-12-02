@@ -41,6 +41,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import redis.asyncio as aioredis
+from redis.exceptions import RedisError
 
 from app.core.detection.ensemble import (
     blend_scores,
@@ -48,10 +49,13 @@ from app.core.detection.ensemble import (
     normalize_ae_score,
     normalize_if_score,
 )
+from app.core.detection.behavioral import protect_behavioral_score
 from app.core.detection.rules import RuleEngine, RuleResult
 from app.core.enrichment.geoip import GeoIPService, GeoResult
 from app.core.features.aggregator import WindowAggregator
+from app.core.features.distributed import DistributedAggregator
 from app.core.features.encoder import encode_for_inference
+from app.core.features.mappings import WINDOWED_FEATURE_NAMES
 from app.core.features.extractor import extract_request_features
 from app.core.ingestion.parsers import ParsedLogEntry, parse_combined
 
@@ -135,6 +139,7 @@ class Pipeline:
             maxsize=alert_queue_size)
 
         self._aggregator = WindowAggregator(redis_client)
+        self._distributed = DistributedAggregator()
         self._rule_engine = rule_engine
         self._geoip = geoip
         self._on_result = on_result
@@ -146,6 +151,7 @@ class Pipeline:
             "parse_errors": 0,
             "enriched": 0,
             "enrich_errors": 0,
+            "aggregation_errors": 0,
             "scored": 0,
             "score_errors": 0,
             "dispatched": 0,
@@ -222,20 +228,39 @@ class Pipeline:
 
                 per_request = extract_request_features(entry, country_code)
 
-                windowed = await self._aggregator.record_and_aggregate(
-                    ip=entry.ip,
-                    request_id=uuid.uuid4().hex,
-                    path=entry.path,
-                    path_depth=int(per_request["path_depth"]),
-                    method=entry.method,
-                    status_code=entry.status_code,
-                    user_agent=entry.user_agent,
-                    response_size=entry.response_size,
-                    timestamp=entry.timestamp.timestamp(),
-                )
+                aggregation_available = True
+                try:
+                    windowed = await self._aggregator.record_and_aggregate(
+                        ip=entry.ip,
+                        request_id=uuid.uuid4().hex,
+                        path=entry.path,
+                        path_depth=int(per_request["path_depth"]),
+                        method=entry.method,
+                        status_code=entry.status_code,
+                        user_agent=entry.user_agent,
+                        response_size=entry.response_size,
+                        timestamp=entry.timestamp.timestamp(),
+                    )
+                except RedisError:
+                    self._stats['aggregation_errors'] += 1
+                    aggregation_available = False
+                    windowed = {
+                        name: 0.0
+                        for name in WINDOWED_FEATURE_NAMES
+                    }
+                    logger.warning('Redis aggregation unavailable; using request-level detection')
 
                 merged = {**per_request, **windowed}
+                merged["aggregation_available"] = aggregation_available
                 vector = encode_for_inference(merged)
+
+                merged.update(
+                    self._distributed.record(
+                        ip=entry.ip,
+                        path=entry.path,
+                        status_code=entry.status_code,
+                    )
+                )
 
                 await self._feature_queue.put(
                     EnrichedRequest(
@@ -274,7 +299,8 @@ class Pipeline:
                 detection_mode = "rules"
                 per_model_scores: dict[str, float] | None = None
 
-                if (self._inference_engine is not None
+                if (enriched.features.get("aggregation_available", True)
+                        and self._inference_engine is not None
                         and self._inference_engine.is_loaded
                         and np is not None):
                     per_model_scores = self._score_with_ml(
@@ -290,6 +316,11 @@ class Pipeline:
                             rule_result.threat_score,
                         )
                         detection_mode = "hybrid"
+
+                final_score = protect_behavioral_score(
+                    final_score,
+                    rule_result.component_scores,
+                )
 
                 await self._alert_queue.put(
                     ScoredRequest(

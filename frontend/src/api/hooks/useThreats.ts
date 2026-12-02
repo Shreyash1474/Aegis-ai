@@ -28,6 +28,7 @@ interface ThreatParams {
   source_ip?: string
   since?: string
   until?: string
+  mapped_only?: boolean
 }
 
 export function useThreats(params: ThreatParams = {}) {

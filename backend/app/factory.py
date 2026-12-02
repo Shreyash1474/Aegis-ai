@@ -207,4 +207,7 @@ def create_app() -> FastAPI:
     app.include_router(models_router)
     app.include_router(ws_router)
 
+    from app.api.phishing import router as phishing_router
+    app.include_router(phishing_router)
+
     return app

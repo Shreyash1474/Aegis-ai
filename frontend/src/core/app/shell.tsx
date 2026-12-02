@@ -16,6 +16,7 @@
 // ===================
 
 import { Suspense } from 'react'
+import { useAlerts } from '@/api/hooks/useAlerts'
 import { ErrorBoundary } from 'react-error-boundary'
 import {
   LuChevronLeft,
@@ -25,6 +26,7 @@ import {
   LuMenu,
   LuShield,
   LuShieldAlert,
+  LuScanSearch,
   LuShieldCheck,
   LuCodeXml,
   LuGithub,
@@ -38,6 +40,7 @@ const NAV_ITEMS = [
   { path: ROUTES.DASHBOARD, label: 'Overview', icon: LuLayoutDashboard },
   { path: ROUTES.THREATS, label: 'Threats', icon: LuShield },
   { path: ROUTES.INCIDENTS, label: 'Incidents', icon: LuShieldAlert },
+  { path: ROUTES.PHISHING, label: 'Phishing Intelligence', icon: LuScanSearch },
   { path: ROUTES.MODELS, label: 'ML Models', icon: LuCpu },
 ]
 
@@ -61,6 +64,7 @@ function getPageTitle(pathname: string): string {
 }
 
 export function Shell(): React.ReactElement {
+  useAlerts()
   const location = useLocation()
   const { sidebarOpen, sidebarCollapsed, toggleSidebar, toggleSidebarCollapsed } =
     useUIStore()

@@ -15,7 +15,23 @@ Connects to:
   app/config - Settings pydantic-settings model
 """
 
-from app.config import settings
+from app.config import Settings
+
+
+class DefaultSettings(Settings):
+    @classmethod
+    def settings_customise_sources(
+        cls,
+        settings_cls,
+        init_settings,
+        env_settings,
+        dotenv_settings,
+        file_secret_settings,
+    ):
+        return (init_settings,)
+
+
+settings = DefaultSettings(_env_file=None)
 
 
 def test_default_detection_mode_is_rules() -> None:

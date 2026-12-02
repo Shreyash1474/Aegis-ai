@@ -33,6 +33,7 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from app.core.alerts import ALERTS_CHANNEL
+from app.core.alerts.notification_guard import should_publish_alert
 from app.core.detection.ensemble import classify_severity
 from app.core.ingestion.pipeline import ScoredRequest
 from app.schemas.websocket import WebSocketAlert
@@ -78,7 +79,16 @@ class AlertDispatcher:
 
         if severity in ("HIGH", "MEDIUM"):
             threat_id = await self._store_event(scored)
-            await self._publish_alert(scored, severity, threat_id)
+            if await should_publish_alert(
+                self._redis,
+                scored.entry.ip,
+                severity,
+                scored.rule_result.matched_rules,
+                target_path=scored.entry.path,
+            ):
+                await self._publish_alert(
+                    scored, severity, threat_id
+                )
 
     async def _store_event(self, scored: ScoredRequest) -> UUID:
         """
@@ -109,6 +119,10 @@ class AlertDispatcher:
             request_path=scored.entry.path,
             threat_score=scored.final_score,
             severity=severity,
+            matched_rules=list(scored.rule_result.matched_rules),
+            test_tagged=(
+                scored.entry.user_agent or ""
+            ).startswith("AEGIS-AI-SYNTHETIC-TEST/"),
             component_scores={
                 **scored.rule_result.component_scores,
                 **(scored.ml_scores or {}),

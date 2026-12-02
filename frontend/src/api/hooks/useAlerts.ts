@@ -18,101 +18,233 @@
 // websocket.types, config, components/alert-feed
 // ===================
 
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
+import { toast } from 'sonner'
 import { create } from 'zustand'
 import { type WebSocketAlert, WebSocketAlertSchema } from '@/api/types'
 import { ALERTS, WS_ENDPOINTS } from '@/config'
 
+type ConnectionStatus =
+  | 'connecting'
+  | 'connected'
+  | 'reconnecting'
+  | 'disconnected'
+
 interface AlertState {
   alerts: WebSocketAlert[]
   isConnected: boolean
+  connectionStatus: ConnectionStatus
   connectionError: string | null
-  addAlert: (alert: WebSocketAlert) => void
-  setConnected: (connected: boolean) => void
-  setError: (error: string | null) => void
-  clear: () => void
 }
 
-const useAlertStore = create<AlertState>()((set) => ({
+const useAlertStore = create<AlertState>()(() => ({
   alerts: [],
   isConnected: false,
+  connectionStatus: 'disconnected',
   connectionError: null,
-
-  addAlert: (alert) =>
-    set((state) => ({
-      alerts: [alert, ...state.alerts].slice(0, ALERTS.MAX_ITEMS),
-    })),
-
-  setConnected: (connected) =>
-    set({ isConnected: connected, connectionError: null }),
-
-  setError: (error) => set({ isConnected: false, connectionError: error }),
-
-  clear: () => set({ alerts: [], isConnected: false, connectionError: null }),
 }))
 
+let socket: WebSocket | null = null
+let retryTimer: ReturnType<typeof setTimeout> | null = null
+let retryCount = 0
+let subscribers = 0
+
+const NOTIFICATION_COOLDOWN_MS = 10000
+let lastNotificationAt = -Infinity
+
+function notifyHighRisk(alert: WebSocketAlert) {
+  if (alert.severity !== 'HIGH') return
+
+  const now = performance.now()
+
+  if (now - lastNotificationAt < NOTIFICATION_COOLDOWN_MS) {
+    return
+  }
+
+  lastNotificationAt = now
+
+  toast.error(
+    alert.test_tagged
+      ? 'High-risk test activity'
+      : 'High-risk threat detected',
+    {
+      description:
+        'Source: ' + alert.source_ip +
+        ' | Score: ' +
+        Math.round(alert.threat_score * 100) +
+        '/100',
+      duration: 5000,
+      id: alert.id,
+    },
+  )
+}
+
+
+function updateStatus(
+  status: ConnectionStatus,
+  error: string | null = null,
+) {
+  useAlertStore.setState({
+    connectionStatus: status,
+    isConnected: status === 'connected',
+    connectionError: error,
+  })
+}
+
 function getWsUrl(): string {
-  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+  const protocol =
+    window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+
   return `${protocol}//${window.location.host}${WS_ENDPOINTS.ALERTS}`
 }
 
-export function useAlerts() {
-  const wsRef = useRef<WebSocket | null>(null)
-  const retryCountRef = useRef(0)
-  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+function scheduleReconnect() {
+  if (subscribers === 0 || retryTimer !== null) return
 
-  const { alerts, isConnected, connectionError } = useAlertStore()
-  const { addAlert, setConnected, setError, clear } = useAlertStore()
+  const delay = Math.min(
+    ALERTS.RECONNECT_BASE_MS * 2 ** Math.min(retryCount, 10),
+    ALERTS.RECONNECT_MAX_MS,
+  )
+
+  retryCount += 1
+
+  updateStatus(
+    'reconnecting',
+    'Live alert connection interrupted',
+  )
+
+  retryTimer = setTimeout(() => {
+    retryTimer = null
+    connect()
+  }, delay)
+}
+
+function connect() {
+  if (subscribers === 0 || socket !== null) return
+
+  updateStatus(
+    retryCount > 0 ? 'reconnecting' : 'connecting',
+  )
+
+  let ws: WebSocket
+
+  try {
+    ws = new WebSocket(getWsUrl())
+  } catch {
+    scheduleReconnect()
+    return
+  }
+
+  socket = ws
+
+  ws.onopen = () => {
+    if (socket !== ws) return
+
+    retryCount = 0
+    updateStatus('connected')
+  }
+
+  ws.onmessage = (event) => {
+    if (socket !== ws || typeof event.data !== 'string') return
+
+    try {
+      const parsed = WebSocketAlertSchema.safeParse(
+        JSON.parse(event.data),
+      )
+
+      if (!parsed.success) return
+
+      const alert = parsed.data
+
+      if (
+        alert.id &&
+        useAlertStore.getState().alerts.some(
+          (item) => item.id === alert.id,
+        )
+      ) {
+        return
+      }
+
+      notifyHighRisk(alert)
+
+
+      useAlertStore.setState((state) => {
+        if (
+          alert.id &&
+          state.alerts.some((item) => item.id === alert.id)
+        ) {
+          return state
+        }
+
+        return {
+          alerts: [alert, ...state.alerts].slice(
+            0,
+            ALERTS.MAX_ITEMS,
+          ),
+        }
+      })
+    } catch {
+      // Ignore malformed frames without interrupting the stream.
+    }
+  }
+
+  ws.onclose = () => {
+    if (socket !== ws) return
+
+    socket = null
+
+    if (subscribers > 0) {
+      scheduleReconnect()
+    } else {
+      updateStatus('disconnected')
+    }
+  }
+
+  ws.onerror = () => {
+    if (socket !== ws) return
+    ws.close()
+  }
+}
+
+function disconnect() {
+  if (retryTimer !== null) {
+    clearTimeout(retryTimer)
+    retryTimer = null
+  }
+
+  const ws = socket
+  socket = null
+
+  if (ws) {
+    ws.onopen = null
+    ws.onmessage = null
+    ws.onerror = null
+    ws.onclose = null
+    ws.close()
+  }
+
+  retryCount = 0
+  updateStatus('disconnected')
+}
+
+export function useAlerts() {
+  const state = useAlertStore()
 
   useEffect(() => {
-    function connect() {
-      const ws = new WebSocket(getWsUrl())
-      wsRef.current = ws
+    subscribers += 1
 
-      ws.onopen = () => {
-        retryCountRef.current = 0
-        setConnected(true)
-      }
-
-      ws.onmessage = (event) => {
-        const parsed = WebSocketAlertSchema.safeParse(JSON.parse(event.data))
-        if (parsed.success) {
-          addAlert(parsed.data)
-        }
-      }
-
-      ws.onclose = () => {
-        setConnected(false)
-        scheduleReconnect()
-      }
-
-      ws.onerror = () => {
-        setError('WebSocket connection failed')
-        ws.close()
-      }
+    if (subscribers === 1) {
+      connect()
     }
-
-    function scheduleReconnect() {
-      const delay = Math.min(
-        ALERTS.RECONNECT_BASE_MS * 2 ** retryCountRef.current,
-        ALERTS.RECONNECT_MAX_MS
-      )
-      retryCountRef.current += 1
-      retryTimerRef.current = setTimeout(connect, delay)
-    }
-
-    connect()
 
     return () => {
-      if (retryTimerRef.current) {
-        clearTimeout(retryTimerRef.current)
-      }
-      if (wsRef.current) {
-        wsRef.current.close()
-      }
-      clear()
-    }
-  }, [addAlert, setConnected, setError, clear])
+      subscribers = Math.max(0, subscribers - 1)
 
-  return { alerts, isConnected, connectionError }
+      if (subscribers === 0) {
+        disconnect()
+      }
+    }
+  }, [])
+
+  return state
 }

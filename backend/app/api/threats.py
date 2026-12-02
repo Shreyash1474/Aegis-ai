@@ -42,6 +42,7 @@ async def list_threats(
         source_ip: str | None = Query(None),
         since: datetime | None = Query(None),
         until: datetime | None = Query(None),
+        mapped_only: bool = Query(False),
 ) -> ThreatListResponse:
     """
     List threat events with optional filters and pagination.
@@ -54,6 +55,7 @@ async def list_threats(
         source_ip,
         since,
         until,
+        mapped_only=mapped_only,
     )
 
 

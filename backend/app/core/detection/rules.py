@@ -35,6 +35,7 @@ import re
 from dataclasses import dataclass, field
 from typing import NamedTuple
 
+from app.core.detection.behavioral import detect_behavioral_signals
 from app.core.features.patterns import (
     COMMAND_INJECTION,
     CRLF_INJECTION,
@@ -145,6 +146,15 @@ class RuleEngine:
             value = features.get(trule.feature_key, 0)
             if isinstance(value, int | float) and value > trule.threshold:
                 matched.append((trule.name, trule.score))
+
+        for signal in detect_behavioral_signals(features):
+            if signal.name == "HTTP_DOS":
+                matched = [
+                    item for item in matched
+                    if item[0] != "RATE_ANOMALY"
+                ]
+
+            matched.append((signal.name, signal.score))
 
         if not matched:
             return RuleResult(threat_score=0.0, severity="LOW")

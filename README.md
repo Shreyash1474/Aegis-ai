@@ -237,3 +237,67 @@ compromise. MITRE mappings represent candidate techniques.
 Test markers are untrusted indicators of evidence origin.
 The cache capacity limit is approximate under concurrency.
 Production security and deployment validation remain separate tasks.
+
+## Advanced Threat Detection and Live Monitoring
+
+AEGIS-AI extends its hybrid machine-learning and rule-based
+detection pipeline with application-layer behavioral intelligence.
+
+### Advanced detection capabilities
+
+- HTTP denial-of-service indicators using request frequency,
+  timing, target concentration, and error rates.
+- Distributed HTTP flood indicators using bounded cross-source
+  request aggregation.
+- Brute force and credential stuffing detection logic.
+- Suspicious bot and automated scanning indicators.
+- Offline phishing URL analysis using lexical risk indicators.
+- Attack category analytics based on stored detection events.
+
+### Real-time security operations
+
+- Shared WebSocket connection across application pages.
+- Automatic reconnection with exponential backoff.
+- High-risk notifications with notification cooldown.
+- Flood alert publication deduplication.
+- Clickable live alerts linked to stored threat records.
+- Test-tagged activity identification.
+- Independent geographical threat queries.
+- Interactive threat radar and request relationship graph.
+
+### AI investigation integration
+
+Advanced behavioral detection indicators are integrated with
+the AI SOC investigation context and candidate MITRE ATT&CK
+technique mappings where applicable.
+
+### Resource safeguards
+
+- Bounded distributed request aggregation.
+- Development Redis memory ceiling.
+- Rule-based detection fallback during Redis aggregation errors.
+- Preservation of the existing ML feature vector dimensions.
+- Controlled notification frequency during suspicious traffic bursts.
+
+### Verification
+
+Module 5B verification completed:
+
+- 385 backend tests passed.
+- Zero failing backend tests.
+- 13 manual live-alert and connection-resilience checks passed.
+- Frontend TypeScript validation passed.
+- Development and production Compose configuration validation passed.
+
+### Scope and limitations
+
+- Detection indicators do not establish successful exploitation.
+- HTTP flood detection does not replace network-layer DDoS protection.
+- Distributed aggregation is currently process-local.
+- Authentication detectors require trusted login telemetry integration.
+- Phishing analysis does not visit URLs or check external reputation.
+- Low phishing risk does not guarantee URL safety.
+- Redis Pub/Sub does not replay missed live notifications.
+- Test-tagged activity markers are not trusted provenance.
+- Geographical coordinates represent approximate IP geolocation.
+- Production security and deployment validation remain separate milestones.

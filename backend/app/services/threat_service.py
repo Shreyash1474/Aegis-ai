@@ -79,6 +79,7 @@ async def get_threats(
     source_ip: str | None = None,
     since: datetime | None = None,
     until: datetime | None = None,
+    mapped_only: bool = False,
 ) -> ThreatListResponse:
     """
     Query threat events with optional filters, returning a paginated response.
@@ -106,6 +107,16 @@ async def get_threats(
                             <= until)  # type: ignore[arg-type]
         count_query = count_query.where(ThreatEvent.created_at
                                         <= until)  # type: ignore[arg-type]
+
+    if mapped_only:
+        geo_filters = (
+            ThreatEvent.geo_lat.is_not(None),
+            ThreatEvent.geo_lon.is_not(None),
+            ThreatEvent.geo_lat.between(-90, 90),
+            ThreatEvent.geo_lon.between(-180, 180),
+        )
+        query = query.where(*geo_filters)
+        count_query = count_query.where(*geo_filters)
 
     query = query.order_by(
         ThreatEvent.created_at.desc())  # type: ignore[attr-defined]
