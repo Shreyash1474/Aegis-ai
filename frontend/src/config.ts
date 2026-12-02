@@ -61,6 +61,7 @@ export const ROUTES = {
   INCIDENTS: '/incidents',
   PHISHING: '/phishing',
   MODELS: '/models',
+  AUDIT: '/audit',
 } as const
 
 export const STORAGE_KEYS = {
