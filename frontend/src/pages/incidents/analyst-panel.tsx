@@ -1,3 +1,4 @@
+import { formatReportConfidence } from './report-confidence'
 import {
   LuBrain,
   LuDownload,
@@ -82,7 +83,7 @@ export function AnalystPanel({
       `Test-tagged events: ${result.synthetic_event_count}`,
       `Cached report: ${result.cached ? 'Yes' : 'No'}`,
       `Model: ${result.model ?? 'Local fallback'}`,
-      `Confidence: ${result.report.confidence}`,
+      `Confidence: ${formatReportConfidence(result.report.confidence)}`,
       '',
       'EXECUTIVE SUMMARY',
       result.report.executive_summary,
@@ -269,7 +270,7 @@ export function AnalystPanel({
 
           <div className={styles.confidence}>
             <span>Reported confidence</span>
-            <strong>{report.confidence}</strong>
+            <strong>{formatReportConfidence(report.confidence)}</strong>
           </div>
 
           <section className={styles.reportSection}>

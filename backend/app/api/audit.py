@@ -8,6 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.auth_deps import require_permission
 from app.api.deps import get_session
+from app.core.redis_manager import redis_manager
+from app.core.security.audit_guard import get_audit_suppression_metrics
 from app.core.security.audit import AuditAction, AuditOutcome
 from app.core.security.permissions import Permission
 from app.models.audit_event import AuditEvent
@@ -15,6 +17,7 @@ from app.schemas.audit import (
     AuditEventResponse,
     AuditListResponse,
     AuditSummaryResponse,
+    AuditSuppressionResponse,
 )
 
 
@@ -147,4 +150,30 @@ async def get_audit_summary(
         failed_logins=failed_logins,
         access_denied=access_denied,
         by_action=by_action,
+    )
+
+
+@router.get(
+    "/suppression",
+    response_model=AuditSuppressionResponse,
+)
+async def get_audit_suppression(
+    response: Response,
+) -> AuditSuppressionResponse:
+    """Return cumulative Redis-confirmed audit suppression metrics."""
+
+    response.headers["Cache-Control"] = "no-store"
+
+    metrics = await get_audit_suppression_metrics(
+        redis_manager.client
+    )
+
+    if metrics is None:
+        return AuditSuppressionResponse(
+            available=False,
+        )
+
+    return AuditSuppressionResponse(
+        available=True,
+        **metrics,
     )

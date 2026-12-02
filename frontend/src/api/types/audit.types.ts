@@ -62,3 +62,16 @@ export interface AuditParams {
   action?: AuditAction
   outcome?: AuditOutcome
 }
+
+
+export const AuditSuppressionSchema = z.object({
+  available: z.boolean(),
+  duplicates: z.number().int().nonnegative().nullable(),
+  rate_limited: z.number().int().nonnegative().nullable(),
+  total_suppressed: z.number().int().nonnegative().nullable(),
+  scope: z.literal('cumulative'),
+})
+
+export type AuditSuppression = z.infer<
+  typeof AuditSuppressionSchema
+>

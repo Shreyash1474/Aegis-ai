@@ -301,3 +301,25 @@ Module 5B verification completed:
 - Test-tagged activity markers are not trusted provenance.
 - Geographical coordinates represent approximate IP geolocation.
 - Production security and deployment validation remain separate milestones.
+
+
+### Security audit protection and retention
+
+- Persistent security audit records with administrator-only access.
+- Redis-backed duplicate suppression and audit write rate limiting.
+- Live suppression statistics in the security audit dashboard.
+- Configurable 90-day retention with bounded, oldest-first cleanup.
+- Manual retention maintenance defaults to read-only dry-run mode.
+- Automatic scheduled deletion is not enabled or implemented in v1.0.
+
+Run the retention preview inside the backend container:
+
+    python -m scripts.audit_retention
+
+The optional --apply flag explicitly authorizes deletion of one
+bounded batch of expired audit records. Review retention requirements
+and backups before using it.
+
+Suppression counters are cumulative Redis-confirmed statistics.
+They may reset following Redis data loss and do not capture every
+audit logging failure.

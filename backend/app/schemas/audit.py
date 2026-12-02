@@ -36,3 +36,11 @@ class AuditSummaryResponse(BaseModel):
     failed_logins: int
     access_denied: int
     by_action: dict[str, int]
+
+
+class AuditSuppressionResponse(BaseModel):
+    available: bool
+    duplicates: int | None = None
+    rate_limited: int | None = None
+    total_suppressed: int | None = None
+    scope: str = "cumulative"

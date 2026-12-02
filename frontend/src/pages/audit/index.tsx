@@ -19,6 +19,7 @@ import {
 import {
   useAuditEvents,
   useAuditSummary,
+  useAuditSuppression,
 } from '@/api/hooks/useAudit'
 
 import styles from './audit.module.scss'
@@ -55,6 +56,24 @@ export function Component(): React.ReactElement {
     useState<AuditOutcome | 'ALL'>('ALL')
 
   const summary = useAuditSummary(hours)
+  const suppression = useAuditSuppression()
+
+  const protection = suppression.isError
+    ? undefined
+    : suppression.data
+
+  const protectionAvailable =
+    protection?.available === true
+
+  const suppressedTotal =
+    protectionAvailable
+      ? protection.total_suppressed ?? 0
+      : 0
+
+  const duplicatePercentage =
+    protectionAvailable && suppressedTotal > 0
+      ? ((protection.duplicates ?? 0) / suppressedTotal) * 100
+      : 0
 
   const history = useAuditEvents({
     hours,
@@ -69,11 +88,14 @@ export function Component(): React.ReactElement {
   const total = history.isError ? 0 : history.data?.total ?? 0
 
   const refreshing =
-    summary.isFetching || history.isFetching
+    summary.isFetching ||
+    history.isFetching ||
+    suppression.isFetching
 
   const refresh = () => {
     void summary.refetch()
     void history.refetch()
+    void suppression.refetch()
   }
 
   return (
@@ -131,6 +153,90 @@ export function Component(): React.ReactElement {
           <span>Failed logins</span>
           <strong>{metrics?.failed_logins ?? '—'}</strong>
         </article>
+      </section>
+
+      <section className={styles.panel}>
+        <div className={styles.panelHeading}>
+          <div>
+            <h3>Audit Flood Protection</h3>
+            <p>Security resource monitoring</p>
+          </div>
+
+          <span className={styles.protected}>
+            <LuShieldCheck /> SUPPRESSION MONITOR
+          </span>
+        </div>
+
+        <div className={styles.protectionBody}>
+          <div className={styles.protectionMetrics}>
+            <article className={styles.metric}>
+              <LuShieldCheck />
+              <span>Suppressed writes</span>
+              <strong>
+                {protectionAvailable
+                  ? protection.total_suppressed
+                  : '—'}
+              </strong>
+            </article>
+
+            <article className={`${styles.metric} ${styles.red}`}>
+              <LuShieldAlert />
+              <span>Duplicate events</span>
+              <strong>
+                {protectionAvailable
+                  ? protection.duplicates
+                  : '—'}
+              </strong>
+            </article>
+
+            <article className={`${styles.metric} ${styles.amber}`}>
+              <LuLock />
+              <span>Rate limited</span>
+              <strong>
+                {protectionAvailable
+                  ? protection.rate_limited
+                  : '—'}
+              </strong>
+            </article>
+          </div>
+
+          {suppression.isPending ? (
+            <p className={styles.protectionNote} role="status">
+              Loading suppression statistics...
+            </p>
+          ) : !protectionAvailable ? (
+            <div className={styles.error} role="alert">
+              Suppression monitoring is temporarily unavailable.
+              Refresh to retry.
+            </div>
+          ) : suppressedTotal > 0 ? (
+            <div
+              className={styles.protectionBar}
+              role="img"
+              aria-label={`Duplicate suppressions: ${protection.duplicates}.
+                Rate limited suppressions: ${protection.rate_limited}.`}
+            >
+              <div
+                className={styles.duplicateSegment}
+                style={{ width: `${duplicatePercentage}%` }}
+              />
+              <div
+                className={styles.rateSegment}
+                style={{ width: `${100 - duplicatePercentage}%` }}
+              />
+            </div>
+          ) : (
+            <p className={styles.protectionNote}>
+              No suppression events recorded by Redis.
+            </p>
+          )}
+
+          <p className={styles.protectionNote}>
+            Cumulative Redis-confirmed counters. Independent of
+            historical audit filters. Counters may reset after
+            Redis data loss and do not include unrecorded failures.
+          </p>
+        </div>
       </section>
 
       {summary.isError && (

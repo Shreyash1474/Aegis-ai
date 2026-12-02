@@ -50,6 +50,14 @@ class Settings(BaseSettings):
     api_key: str = ""
     registration_enabled: bool = False
     registration_rate_limit: int = 5
+    audit_retention_enabled: bool = False
+    audit_retention_days: int = Field(default=90, ge=30, le=3650)
+    audit_retention_interval_seconds: int = Field(
+        default=86400, ge=3600, le=604800
+    )
+    audit_retention_batch_size: int = Field(
+        default=1000, ge=1, le=5000
+    )
     auth_telemetry_secret: str = Field(default="", repr=False)
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.5-flash-lite"

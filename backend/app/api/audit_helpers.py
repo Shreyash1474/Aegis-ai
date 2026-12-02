@@ -4,6 +4,9 @@ from uuid import UUID
 
 from fastapi import Request
 
+from app.core.redis_manager import redis_manager
+from app.core.security.audit_guard import allow_audit_write
+
 from app.core.security.audit import (
     AuditAction,
     AuditOutcome,
@@ -36,6 +39,20 @@ async def audit_request(
         if request.client
         else None
     )
+
+    allowed = await allow_audit_write(
+        redis_manager.client,
+        action=action,
+        outcome=outcome,
+        actor_id=actor_id,
+        source_ip=source_ip,
+        resource_type=resource_type,
+        resource_id=resource_id,
+        reason=reason,
+    )
+
+    if not allowed:
+        return False
 
     return await write_audit_event(
         session_factory,

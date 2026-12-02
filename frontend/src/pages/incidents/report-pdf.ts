@@ -1,3 +1,4 @@
+import { formatReportConfidence } from './report-confidence'
 import { jsPDF } from 'jspdf'
 import type { AnalysisResponse } from '@/api/types/incidents.types'
 
@@ -183,7 +184,7 @@ export function downloadIncidentPDF(result: AnalysisResponse) {
   )
 
   paragraph(`Model: ${result.model ?? 'Local fallback'}`)
-  paragraph(`Reported confidence: ${result.report.confidence}`)
+  paragraph(`Reported confidence: ${formatReportConfidence(result.report.confidence)}`)
   paragraph(`Report delivery: ${
     result.cached ? 'Cached investigation' : 'Fresh investigation'
   }`)
