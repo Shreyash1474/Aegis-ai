@@ -1,11 +1,9 @@
 import { useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
 import {
   LuShieldAlert,
   LuRefreshCw,
   LuActivity,
   LuLayers,
-  LuLock,
 } from 'react-icons/lu'
 import { useIncidents } from '@/api/hooks/useIncidents'
 import type { Incident } from '@/api/types/incidents.types'
@@ -20,10 +18,8 @@ const evidenceLabels = {
 
 function IncidentCard({
   incident,
-  apiKey,
 }: {
   incident: Incident
-  apiKey: string
 }) {
   return (
     <article className={styles.card}>
@@ -171,17 +167,16 @@ function IncidentCard({
           incident.synthetic_event_count,
         ])}
         incidentId={incident.incident_id}
-        apiKey={apiKey}
       />
     </article>
   )
 }
 
-function IncidentDashboard({ apiKey }: { apiKey: string }) {
+function IncidentDashboard() {
   const [severity, setSeverity] = useState('ALL')
   const [origin, setOrigin] = useState('ALL')
   const { data, isLoading, isError, isFetching, refetch } =
-    useIncidents(apiKey)
+    useIncidents()
 
   const incidents = data?.incidents ?? []
 
@@ -278,8 +273,8 @@ function IncidentDashboard({ apiKey }: { apiKey: string }) {
 
       {isError && (
         <div role="alert" className={styles.warning}>
-          Unable to retrieve incidents. Verify your application
-          API key and backend connectivity.
+          Unable to retrieve incidents. Verify your session
+          and backend connectivity.
         </div>
       )}
 
@@ -295,8 +290,7 @@ function IncidentDashboard({ apiKey }: { apiKey: string }) {
             <IncidentCard
               key={incident.incident_id}
               incident={incident}
-              apiKey={apiKey}
-            />
+                  />
           ))}
         </div>
       )}
@@ -305,21 +299,6 @@ function IncidentDashboard({ apiKey }: { apiKey: string }) {
 }
 
 export function Component(): React.ReactElement {
-  const [draftKey, setDraftKey] = useState('')
-  const [apiKey, setApiKey] = useState('')
-  const queryClient = useQueryClient()
-
-  function disconnect() {
-    setApiKey('')
-    void queryClient.cancelQueries({
-      queryKey: ['incidents'],
-    }).then(() => {
-      queryClient.removeQueries({
-        queryKey: ['incidents'],
-      })
-    })
-  }
-
   return (
     <div className={styles.page}>
       <div className={styles.heading}>
@@ -330,54 +309,9 @@ export function Component(): React.ReactElement {
             intelligence.
           </p>
         </div>
-
-        {apiKey && (
-          <button type="button" onClick={disconnect}>
-            Disconnect
-          </button>
-        )}
       </div>
 
-      {!apiKey ? (
-        <form
-          className={styles.card}
-          onSubmit={(e) => {
-            e.preventDefault()
-            setApiKey(draftKey.trim())
-            setDraftKey('')
-          }}
-        >
-          <LuLock size={24} />
-          <h3>Connect to AEGIS-AI</h3>
-          <p>
-            Enter your application API key to access
-            incident intelligence.
-          </p>
-
-          <label htmlFor="incident-api-key">
-            Application API key
-          </label>
-          <input
-            id="incident-api-key"
-            type="password"
-            autoComplete="off"
-            value={draftKey}
-            onChange={(e) => setDraftKey(e.target.value)}
-            required
-          />
-          <button
-            type="submit"
-            disabled={!draftKey.trim()}
-          >
-            Connect securely
-          </button>
-          <small className={styles.muted}>
-            Your key is not saved to browser storage.
-          </small>
-        </form>
-      ) : (
-        <IncidentDashboard apiKey={apiKey} />
-      )}
+      <IncidentDashboard />
     </div>
   )
 }

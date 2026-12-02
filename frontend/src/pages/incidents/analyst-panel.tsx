@@ -15,7 +15,7 @@ function investigationError(error: unknown): string {
 
   switch (error.statusCode) {
     case 401:
-      return 'Invalid credentials. Disconnect and reconnect.'
+      return 'Your session is invalid or expired. Please log in again.'
     case 403:
       return 'Access denied for this investigation.'
     case 404:
@@ -37,7 +37,6 @@ function investigationError(error: unknown): string {
 
 interface AnalystPanelProps {
   incidentId: string
-  apiKey: string
 }
 
 function ReportList({
@@ -61,9 +60,8 @@ function ReportList({
 
 export function AnalystPanel({
   incidentId,
-  apiKey,
 }: AnalystPanelProps) {
-  const analysis = useAnalyzeIncident(apiKey)
+  const analysis = useAnalyzeIncident()
   const result = analysis.data
   const report = result?.report
 

@@ -4,20 +4,14 @@ import { PhishingResponseSchema } from '../types/phishing.types'
 
 interface PhishingRequest {
   url: string
-  apiKey: string
 }
 
 export function usePhishing() {
   return useMutation({
-    mutationFn: async ({ url, apiKey }: PhishingRequest) => {
+    mutationFn: async ({ url }: PhishingRequest) => {
       const response = await apiClient.post<unknown>(
         '/phishing/analyze',
         { url },
-        {
-          headers: {
-            'X-API-Key': apiKey,
-          },
-        },
       )
 
       return PhishingResponseSchema.parse(response.data)

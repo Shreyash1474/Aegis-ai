@@ -6,28 +6,25 @@ import styles from './phishing.module.scss'
 
 export function Component() {
   const [url, setUrl] = useState('')
-  const [apiKey, setApiKey] = useState('')
   const analysis = usePhishing()
   const result = analysis.data
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
-    if (analysis.isPending || !url.trim() || !apiKey.trim()) {
+    if (analysis.isPending || !url.trim()) {
       return
     }
 
     analysis.reset()
     analysis.mutate({
       url: url.trim(),
-      apiKey: apiKey.trim(),
     })
   }
 
   function clearAnalysis() {
     analysis.reset()
     setUrl('')
-    setApiKey('')
   }
 
   const errorMessage = analysis.error instanceof ApiError
@@ -79,25 +76,7 @@ export function Component() {
             }}
           />
 
-          <label htmlFor="phishing-key">
-            Application access key
-          </label>
-
-          <input
-            id="phishing-key"
-            type="password"
-            value={apiKey}
-            autoComplete="off"
-            disabled={analysis.isPending}
-            required
-            onChange={(event) => {
-              setApiKey(event.target.value)
-              analysis.reset()
-            }}
-          />
-
           <small>
-            Temporary development authentication.
             Do not submit URLs containing private credentials
             or confidential access tokens.
           </small>
@@ -108,8 +87,7 @@ export function Component() {
               className={styles.primary}
               disabled={
                 analysis.isPending ||
-                !url.trim() ||
-                !apiKey.trim()
+                !url.trim()
               }
             >
               <LuScanSearch />
