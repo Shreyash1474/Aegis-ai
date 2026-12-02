@@ -5,6 +5,7 @@ import styles from './attack-graph.module.scss'
 
 interface Props {
   threats: ThreatEvent[]
+  onDemoInvestigate?: (threat: ThreatEvent) => void
 }
 
 interface Connection {
@@ -34,7 +35,10 @@ function topValues(values: string[]) {
     .map(([value]) => value)
 }
 
-export function AttackGraph({ threats }: Props) {
+export function AttackGraph({
+  threats,
+  onDemoInvestigate,
+}: Props) {
   const [selectedId, setSelectedId] =
     useState<string | null>(null)
 
@@ -113,7 +117,7 @@ export function AttackGraph({ threats }: Props) {
           <h2>Attack Relationship Graph</h2>
         </div>
         <span className={styles.status}>
-          DATABASE LINKED
+          {onDemoInvestigate ? 'SIMULATED DATA' : 'DATABASE LINKED'}
         </span>
       </div>
 
@@ -280,7 +284,13 @@ export function AttackGraph({ threats }: Props) {
               key={event.id}
               type="button"
               className={styles.investigate}
-              onClick={() => setInvestigation(event)}
+              onClick={() => {
+                if (onDemoInvestigate) {
+                  onDemoInvestigate(event)
+                } else {
+                  setInvestigation(event)
+                }
+              }}
             >
               Investigate · {(event.threat_score * 100).toFixed(1)}/100
               <small>
@@ -295,7 +305,7 @@ export function AttackGraph({ threats }: Props) {
       )}
 
       <ThreatDetail
-        threat={investigation}
+        threat={onDemoInvestigate ? null : investigation}
         onClose={() => setInvestigation(null)}
       />
 

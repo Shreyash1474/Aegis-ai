@@ -1,10 +1,20 @@
 """AEGIS-AI incident investigation endpoints."""
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_session, require_api_key
+from app.api.deps import get_session
+from app.api.audit_helpers import audit_request
+from app.core.security.audit import (
+    AuditAction,
+    AuditOutcome,
+    AuditReason,
+    AuditResource,
+)
+from app.models.user import User
+from app.api.auth_deps import require_admin
+from app.api.auth import require_same_origin
 from app.models.threat_event import ThreatEvent
 from app.core.intelligence.correlation import correlate_events
 from app.core.intelligence.mitre import map_techniques
@@ -12,7 +22,7 @@ from app.core.intelligence.mitre import map_techniques
 router = APIRouter(
     prefix="/incidents",
     tags=["incidents"],
-    dependencies=[Depends(require_api_key)],
+    dependencies=[Depends(require_admin)],
 )
 
 
@@ -55,9 +65,14 @@ async def list_incidents(
     }
 
 
-@router.post("/{incident_id}/analyze")
+@router.post(
+    "/{incident_id}/analyze",
+    dependencies=[Depends(require_same_origin)],
+)
 async def analyze_security_incident(
     incident_id: str,
+    request: Request,
+    user: User = Depends(require_admin),
     session: AsyncSession = Depends(get_session),
     window_minutes: int = Query(15, ge=1, le=1440),
     min_events: int = Query(2, ge=2, le=100),
@@ -108,6 +123,15 @@ async def analyze_security_incident(
     try:
         analysis = await analyze_with_cache(incident)
     except InvestigationRateLimitError as exc:
+        await audit_request(
+            request,
+            action=AuditAction.INCIDENT_ANALYZE,
+            outcome=AuditOutcome.DENIED,
+            actor_id=user.id,
+            resource_type=AuditResource.INCIDENT,
+            resource_id=incident_id,
+            reason=AuditReason.RATE_LIMITED,
+        )
         raise HTTPException(
             status_code=429,
             detail="Investigation request limit reached",
@@ -120,10 +144,28 @@ async def analyze_security_incident(
             headers={"Retry-After": "5"},
         )
     except InvestigationCacheError:
+        await audit_request(
+            request,
+            action=AuditAction.INCIDENT_ANALYZE,
+            outcome=AuditOutcome.FAILURE,
+            actor_id=user.id,
+            resource_type=AuditResource.INCIDENT,
+            resource_id=incident_id,
+            reason=AuditReason.SERVICE_UNAVAILABLE,
+        )
         raise HTTPException(
             status_code=503,
             detail="Investigation service temporarily unavailable.",
         )
+
+    await audit_request(
+        request,
+        action=AuditAction.INCIDENT_ANALYZE,
+        outcome=AuditOutcome.SUCCESS,
+        actor_id=user.id,
+        resource_type=AuditResource.INCIDENT,
+        resource_id=incident_id,
+    )
 
     return {
         "incident_id": incident_id,

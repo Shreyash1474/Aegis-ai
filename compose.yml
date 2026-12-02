@@ -52,6 +52,7 @@ services:
       DEBUG: ${DEBUG:-false}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       API_KEY: ${API_KEY:?API_KEY required}
+      AUTH_TELEMETRY_SECRET: ${AUTH_TELEMETRY_SECRET:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
       MODEL_DIR: /app/data/models

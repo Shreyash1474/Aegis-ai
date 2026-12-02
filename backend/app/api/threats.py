@@ -27,10 +27,15 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_session
+from app.api.auth_deps import require_admin
 from app.schemas.threats import ThreatEventResponse, ThreatListResponse
 from app.services import threat_service
 
-router = APIRouter(prefix="/threats", tags=["threats"])
+router = APIRouter(
+    prefix="/threats",
+    tags=["threats"],
+    dependencies=[Depends(require_admin)],
+)
 
 
 @router.get("", response_model=ThreatListResponse)

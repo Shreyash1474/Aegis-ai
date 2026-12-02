@@ -20,10 +20,15 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_session
+from app.api.auth_deps import require_admin
 from app.schemas.stats import StatsResponse
 from app.services import stats_service
 
-router = APIRouter(prefix="/stats", tags=["stats"])
+router = APIRouter(
+    prefix="/stats",
+    tags=["stats"],
+    dependencies=[Depends(require_admin)],
+)
 
 
 @router.get("", response_model=StatsResponse)

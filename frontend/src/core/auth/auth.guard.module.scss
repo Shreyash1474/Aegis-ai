@@ -1,0 +1,62 @@
+.screen {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 24px;
+  text-align: center;
+  background: #08090c;
+  color: #f1f5f9;
+
+  h1 {
+    font-size: 28px;
+    font-weight: 700;
+  }
+
+  p {
+    color: #9ca3af;
+    font-size: 14px;
+  }
+
+  button {
+    padding: 12px 24px;
+    border: 1px solid #e11d48;
+    border-radius: 8px;
+    background: #be123c;
+    color: #fff;
+    cursor: pointer;
+  }
+}
+
+.shield {
+  font-size: 64px;
+  color: #e11d48;
+  filter: drop-shadow(0 0 20px #e11d4840);
+}
+
+.message {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #9ca3af;
+  font-size: 13px;
+}
+
+.spinner {
+  color: #e11d48;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}

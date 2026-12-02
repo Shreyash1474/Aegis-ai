@@ -16,6 +16,8 @@
 // ===================
 
 import { Suspense } from 'react'
+import { AccountMenu } from '@/core/auth/account-menu'
+import { useAuthStore } from '@/core/auth/auth.store'
 import { useAlerts } from '@/api/hooks/useAlerts'
 import { ErrorBoundary } from 'react-error-boundary'
 import {
@@ -63,8 +65,20 @@ function getPageTitle(pathname: string): string {
   return item?.label ?? 'Dashboard'
 }
 
-export function Shell(): React.ReactElement {
+function AdminAlertConnection() {
   useAlerts()
+  return null
+}
+
+export function Shell(): React.ReactElement {
+  const role = useAuthStore((state) => state.user?.role)
+
+  const visibleNavItems = NAV_ITEMS.filter((item) => {
+    if (role === 'admin') return true
+    if (item.path === ROUTES.DASHBOARD) return true
+
+    return role === 'analyst' && item.path === ROUTES.PHISHING
+  })
   const location = useLocation()
   const { sidebarOpen, sidebarCollapsed, toggleSidebar, toggleSidebarCollapsed } =
     useUIStore()
@@ -73,6 +87,7 @@ export function Shell(): React.ReactElement {
 
   return (
     <div className={styles.shell}>
+      {role === 'admin' && <AdminAlertConnection />}
       <aside
         className={`${styles.sidebar} ${sidebarOpen ? styles.open : ''} ${sidebarCollapsed ? styles.collapsed : ''}`}
       >
@@ -100,7 +115,7 @@ export function Shell(): React.ReactElement {
 
         <nav className={styles.nav} aria-label="Main navigation">
           <span className={styles.navSection}>OPERATIONS</span>
-          {NAV_ITEMS.map((item) => (
+          {visibleNavItems.map((item) => (
             <NavLink
               key={item.path}
               aria-label={item.label}
@@ -165,6 +180,7 @@ export function Shell(): React.ReactElement {
               <h1 className={styles.pageTitle}>{pageTitle}</h1>
             </div>
           </div>
+          <AccountMenu />
         </header>
 
         <main className={styles.content}>

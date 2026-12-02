@@ -31,6 +31,7 @@ interface AlertFeedProps {
   isConnected: boolean
   connectionStatus?: string
   maxHeight?: string
+  onDemoInvestigate?: (id: string) => void
 }
 
 const RULE_LABELS: Record<string, string> = {
@@ -56,16 +57,18 @@ export function AlertFeed({
   isConnected,
   connectionStatus,
   maxHeight,
+  onDemoInvestigate,
 }: AlertFeedProps): React.ReactElement {
   const [selectedId, setSelectedId] =
     useState<string | null>(null)
 
-  const investigation = useThreat(selectedId)
+  const investigation = useThreat(onDemoInvestigate ? null : selectedId)
 
   const status = connectionStatus ??
     (isConnected ? 'connected' : 'disconnected')
 
   const statusLabel =
+    onDemoInvestigate ? 'SIMULATED' :
     status === 'connected' ? 'LIVE' :
     status === 'connecting' ? 'CONNECTING' :
     status === 'reconnecting' ? 'RECONNECTING' :
@@ -80,10 +83,10 @@ export function AlertFeed({
       <header className={styles.header}>
         <div>
           <span className={styles.eyebrow}>
-            REAL-TIME THREAT INTELLIGENCE
+            {onDemoInvestigate ? 'SIMULATED THREAT INTELLIGENCE' : 'REAL-TIME THREAT INTELLIGENCE'}
           </span>
           <h3 className={styles.title}>
-            <LuActivity /> Live Alerts
+            <LuActivity /> {onDemoInvestigate ? 'Simulated Alerts' : 'Live Alerts'}
           </h3>
         </div>
         <span
@@ -186,7 +189,13 @@ export function AlertFeed({
                   type="button"
                   className={styles.investigate}
                   disabled={!alert.id}
-                  onClick={() => setSelectedId(alert.id ?? null)}
+                  onClick={() => {
+                    if (onDemoInvestigate && alert.id) {
+                      onDemoInvestigate(alert.id)
+                    } else {
+                      setSelectedId(alert.id ?? null)
+                    }
+                  }}
                 >
                   Investigate
                 </button>
@@ -196,7 +205,7 @@ export function AlertFeed({
         })}
       </div>
 
-      {selectedId && !investigation.data && (
+      {!onDemoInvestigate && selectedId && !investigation.data && (
         <div className={styles.investigationStatus} role="status">
           <span>
             {investigation.isError
@@ -214,13 +223,14 @@ export function AlertFeed({
       )}
 
       <ThreatDetail
-        threat={selectedId ? investigation.data ?? null : null}
+        threat={!onDemoInvestigate && selectedId ? investigation.data ?? null : null}
         onClose={() => setSelectedId(null)}
       />
 
       <footer className={styles.footer}>
-        Recent delivered notifications. Repeated flood
-        alerts may be suppressed.
+        {onDemoInvestigate
+          ? 'Fictional alerts generated locally in your browser.'
+          : 'Recent delivered notifications. Repeated flood alerts may be suppressed.'}
       </footer>
     </section>
   )

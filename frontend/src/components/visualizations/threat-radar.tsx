@@ -7,6 +7,7 @@ import styles from './threat-radar.module.scss'
 interface Props {
   threats: ThreatEvent[]
   isConnected: boolean
+  onDemoInvestigate?: (threat: ThreatEvent) => void
 }
 
 function severityColor(severity: string) {
@@ -17,7 +18,11 @@ function severityColor(severity: string) {
   }
 }
 
-export function ThreatRadar({ threats, isConnected }: Props) {
+export function ThreatRadar({
+  threats,
+  isConnected,
+  onDemoInvestigate,
+}: Props) {
   const [selected, setSelected] =
     useState<ThreatEvent | null>(null)
 
@@ -29,7 +34,7 @@ export function ThreatRadar({ threats, isConnected }: Props) {
     isFetching: investigationLoading,
     isError: investigationError,
     refetch: retryInvestigation,
-  } = useThreat(investigationId)
+  } = useThreat(onDemoInvestigate ? null : investigationId)
 
   const recent = Array.from(
     new Map(threats.map((threat) =>
@@ -50,7 +55,7 @@ export function ThreatRadar({ threats, isConnected }: Props) {
         <span className={isConnected
           ? styles.online
           : styles.offline}>
-          {isConnected ? '● LIVE' : '● OFFLINE'}
+          {onDemoInvestigate ? '● SIMULATED' : isConnected ? '● LIVE' : '● OFFLINE'}
         </span>
       </div>
 
@@ -180,9 +185,13 @@ export function ThreatRadar({ threats, isConnected }: Props) {
             type="button"
             className={styles.investigateButton}
             disabled={!selected.id || investigationLoading}
-            onClick={() =>
-              setInvestigationId(selected.id ?? null)
-            }
+            onClick={() => {
+              if (onDemoInvestigate) {
+                onDemoInvestigate(selected)
+              } else {
+                setInvestigationId(selected.id ?? null)
+              }
+            }}
           >
             {investigationLoading
               ? 'Loading investigation...'
@@ -222,7 +231,7 @@ export function ThreatRadar({ threats, isConnected }: Props) {
       )}
 
       <ThreatDetail
-        threat={investigationId ? investigation ?? null : null}
+        threat={!onDemoInvestigate && investigationId ? investigation ?? null : null}
         onClose={() => setInvestigationId(null)}
       />
 

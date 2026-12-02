@@ -14,30 +14,61 @@
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom'
 import { ROUTES } from '@/config'
 import { Shell } from './shell'
+import { AuthGuard } from '@/core/auth/auth.guard'
+
+import { RoleGuard } from '@/core/auth/role.guard'
+import { RoleHome } from '@/core/auth/role-home'
 
 const routes: RouteObject[] = [
   {
-    element: <Shell />,
+    path: ROUTES.LOGIN,
+    lazy: () => import('@/pages/login'),
+  },
+  {
+    path: ROUTES.REGISTER,
+    lazy: () => import('@/pages/register'),
+  },
+  {
+    path: '/demo',
+    lazy: () => import('@/pages/demo'),
+  },
+  {
+    element: <AuthGuard />,
     children: [
       {
-        path: ROUTES.DASHBOARD,
-        lazy: () => import('@/pages/dashboard'),
-      },
-      {
-        path: ROUTES.THREATS,
-        lazy: () => import('@/pages/threats'),
-      },
-      {
-        path: ROUTES.INCIDENTS,
-        lazy: () => import('@/pages/incidents'),
-      },
-      {
-        path: ROUTES.PHISHING,
-        lazy: () => import('@/pages/phishing'),
-      },
-      {
-        path: ROUTES.MODELS,
-        lazy: () => import('@/pages/models'),
+        element: <Shell />,
+        children: [
+          {
+            path: ROUTES.DASHBOARD,
+            element: <RoleHome />,
+          },
+          {
+            element: <RoleGuard allowed={['admin']} />,
+            children: [
+              {
+                path: ROUTES.THREATS,
+                lazy: () => import('@/pages/threats'),
+              },
+              {
+                path: ROUTES.INCIDENTS,
+                lazy: () => import('@/pages/incidents'),
+              },
+              {
+                path: ROUTES.MODELS,
+                lazy: () => import('@/pages/models'),
+              },
+            ],
+          },
+          {
+            element: <RoleGuard allowed={['admin', 'analyst']} />,
+            children: [
+              {
+                path: ROUTES.PHISHING,
+                lazy: () => import('@/pages/phishing'),
+              },
+            ],
+          },
+        ],
       },
     ],
   },

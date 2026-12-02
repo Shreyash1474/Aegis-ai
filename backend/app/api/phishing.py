@@ -3,14 +3,19 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from app.api.deps import require_api_key
+from app.api.auth_deps import require_permission
+from app.api.auth import require_same_origin
+from app.core.security.permissions import Permission
 from app.core.detection.phishing import analyze_url
 
 
 router = APIRouter(
     prefix="/phishing",
     tags=["Phishing Intelligence"],
-    dependencies=[Depends(require_api_key)],
+    dependencies=[
+        Depends(require_permission(Permission.ANALYZE_PHISHING)),
+        Depends(require_same_origin),
+    ],
 )
 
 

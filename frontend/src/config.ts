@@ -54,6 +54,8 @@ export const QUERY_KEYS = {
 } as const
 
 export const ROUTES = {
+  LOGIN: '/login',
+  REGISTER: '/register',
   DASHBOARD: '/',
   THREATS: '/threats',
   INCIDENTS: '/incidents',

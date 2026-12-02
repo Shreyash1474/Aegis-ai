@@ -1,0 +1,62 @@
+.card {
+  width: 460px;
+  box-sizing: border-box;
+}
+
+.form {
+  gap: 8px;
+
+  > div {
+    margin-bottom: 3px;
+  }
+}
+
+.notice,
+.success {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+  padding: 12px;
+  border: 1px solid #e11d4840;
+  border-radius: 8px;
+  background: #e11d480b;
+  color: #fda4af;
+  font-size: 12px;
+  line-height: 1.6;
+
+  svg {
+    flex-shrink: 0;
+  }
+}
+
+.success {
+  border-color: #22c55e40;
+  background: #22c55e0b;
+  color: #86efac;
+}
+
+.switchPage {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 22px;
+  color: #9ca3af;
+  font-size: 12px;
+
+  a {
+    color: #ff526c;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #ff526c;
+      outline-offset: 4px;
+    }
+  }
+}

@@ -48,13 +48,13 @@ export default defineConfig(({ mode }) => {
       proxy: {
         '/api': {
           target: apiTarget,
-          changeOrigin: true,
+          changeOrigin: false,
           rewrite: (p) => p.replace(/^\/api/, ''),
         },
         '/ws': {
           target: apiTarget,
           ws: true,
-          changeOrigin: true,
+          changeOrigin: false,
         },
       },
     },

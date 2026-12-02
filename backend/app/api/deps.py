@@ -6,8 +6,8 @@ FastAPI dependency injection providers for API key
 authentication and async database sessions
 
 require_api_key checks the X-API-Key header against
-settings.api_key, returning 401 if mismatched (no-op
-when api_key is unconfigured). get_session yields an
+settings.api_key, returning 401 if mismatched or 503
+when api_key is unconfigured. get_session yields an
 AsyncSession from the app-level session_factory stored
 on app.state during lifespan initialization
 
@@ -17,6 +17,7 @@ Connects to:
   api/       - injected via Depends() in route handlers
 """
 
+import secrets
 from collections.abc import AsyncIterator
 
 from fastapi import Header, HTTPException, Request
@@ -29,12 +30,22 @@ def require_api_key(
     x_api_key: str | None = Header(default=None, alias="X-API-Key"),
 ) -> None:
     """
-    Enforce API key authentication when api_key is configured in settings
+    Require a configured and valid machine integration API key
     """
     if not settings.api_key:
-        return
-    if x_api_key != settings.api_key:
-        raise HTTPException(status_code=401, detail="Invalid API key")
+        raise HTTPException(
+            status_code=503,
+            detail="Ingestion authentication unavailable",
+        )
+
+    if not x_api_key or not secrets.compare_digest(
+        x_api_key.encode("utf-8"),
+        settings.api_key.encode("utf-8"),
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid API key",
+        )
 
 
 async def get_session(request: Request) -> AsyncIterator[AsyncSession]:

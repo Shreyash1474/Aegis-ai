@@ -13,6 +13,17 @@ from app.core.redis_manager import redis_manager
 @pytest.fixture
 def websocket_env(monkeypatch):
     websocket = AsyncMock()
+
+    monkeypatch.setattr(
+        "app.api.websocket.valid_websocket_origin",
+        lambda websocket: True,
+    )
+
+    monkeypatch.setattr(
+        "app.api.websocket.authorize_alert_socket",
+        AsyncMock(return_value=True),
+    )
+
     redis = MagicMock()
     pubsub = MagicMock()
 
@@ -127,4 +138,120 @@ async def test_alert_delivery(websocket_env):
 
     websocket.send_text.assert_awaited_once_with(payload)
     pubsub.unsubscribe.assert_awaited_once_with(ALERTS_CHANNEL)
+    pubsub.aclose.assert_awaited_once()
+
+
+
+async def test_cross_origin_rejected(
+    websocket_env,
+    monkeypatch,
+):
+    websocket, pubsub = websocket_env
+
+    monkeypatch.setattr(
+        "app.api.websocket.valid_websocket_origin",
+        lambda websocket: False,
+    )
+
+    await ws_alerts(websocket)
+
+    websocket.close.assert_awaited_once_with(code=1008)
+    websocket.accept.assert_not_awaited()
+    pubsub.subscribe.assert_not_awaited()
+
+
+async def test_unauthenticated_connection_rejected(
+    websocket_env,
+    monkeypatch,
+):
+    websocket, pubsub = websocket_env
+
+    monkeypatch.setattr(
+        "app.api.websocket.authorize_alert_socket",
+        AsyncMock(return_value=False),
+    )
+
+    await ws_alerts(websocket)
+
+    websocket.close.assert_awaited_once_with(code=1008)
+    websocket.accept.assert_not_awaited()
+    pubsub.subscribe.assert_not_awaited()
+
+
+async def test_revoked_session_disconnects(
+    websocket_env,
+    monkeypatch,
+):
+    websocket, pubsub = websocket_env
+
+    monkeypatch.setattr(
+        "app.api.websocket.SESSION_CHECK_INTERVAL",
+        0.01,
+    )
+
+    monkeypatch.setattr(
+        "app.api.websocket.authorize_alert_socket",
+        AsyncMock(side_effect=[True, False]),
+    )
+
+    async def listen():
+        await asyncio.Future()
+        yield {}
+
+    async def receive():
+        await asyncio.Future()
+
+    pubsub.listen = listen
+    websocket.receive.side_effect = receive
+
+    await asyncio.wait_for(
+        ws_alerts(websocket),
+        timeout=2,
+    )
+
+    websocket.accept.assert_awaited_once()
+
+    websocket.close.assert_awaited_once_with(
+        code=1008,
+        reason="Session no longer authorized",
+    )
+
+    pubsub.aclose.assert_awaited_once()
+
+
+async def test_revoked_session_cannot_receive_alert(
+    websocket_env,
+    monkeypatch,
+):
+    websocket, pubsub = websocket_env
+
+    monkeypatch.setattr(
+        "app.api.websocket.authorize_alert_socket",
+        AsyncMock(side_effect=[True, False]),
+    )
+
+    async def listen():
+        yield {
+            "type": "message",
+            "data": "restricted alert",
+        }
+
+    async def receive():
+        await asyncio.Future()
+
+    pubsub.listen = listen
+    websocket.receive.side_effect = receive
+
+    await asyncio.wait_for(
+        ws_alerts(websocket),
+        timeout=2,
+    )
+
+    websocket.send_text.assert_not_awaited()
+
+    websocket.close.assert_awaited_once_with(
+        code=1008,
+        reason="Session no longer authorized",
+    )
+
     pubsub.aclose.assert_awaited_once()

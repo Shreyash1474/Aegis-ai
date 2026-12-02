@@ -210,4 +210,36 @@ def create_app() -> FastAPI:
     from app.api.phishing import router as phishing_router
     app.include_router(phishing_router)
 
+    from app.api.auth import router as auth_router
+    from fastapi.exceptions import RequestValidationError
+    from fastapi.responses import JSONResponse
+
+    app.include_router(auth_router)
+
+    from app.api.registration import router as registration_router
+
+    app.include_router(registration_router)
+
+    from app.api.audit import router as audit_router
+
+    app.include_router(audit_router)
+
+    @app.exception_handler(RequestValidationError)
+    async def sanitized_validation_error(request, exc):
+        errors = [
+            {
+                "loc": error["loc"],
+                "msg": error["msg"],
+                "type": error["type"],
+            }
+            for error in exc.errors()
+        ]
+
+        return JSONResponse(
+            status_code=422,
+            content={"detail": errors},
+            headers={"Cache-Control": "no-store"},
+        )
+
+
     return app

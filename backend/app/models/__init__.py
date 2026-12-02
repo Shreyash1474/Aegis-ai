@@ -9,4 +9,8 @@ ThreatEvent and ModelMetadata
 from app.models.model_metadata import ModelMetadata
 from app.models.threat_event import ThreatEvent
 
-__all__ = ["ModelMetadata", "ThreatEvent"]
+from app.models.user import User
+
+from app.models.audit_event import AuditEvent
+
+__all__ = ["ModelMetadata", "ThreatEvent", "User", "AuditEvent"]

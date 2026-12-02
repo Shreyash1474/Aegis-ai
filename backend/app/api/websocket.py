@@ -1,22 +1,11 @@
 """
 ©AngelaMos | 2026
-websocket.py
 
-WebSocket endpoint streaming real-time threat alerts via
-Redis pub/sub relay
+AEGIS-AI authenticated WebSocket alert stream.
 
-WS /ws/alerts accepts a client connection, subscribes to
-the ALERTS_CHANNEL via a per-client Redis pubsub instance,
-and runs two concurrent tasks: _relay forwards published
-messages as WebSocket text frames, _receive drains client
-messages until disconnect. asyncio.wait with FIRST_
-COMPLETED cancels the other task on disconnect, then
-unsubscribes and closes the pubsub. Per-client subscribers
-ensure correct multi-worker behavior
-
-Connects to:
-  core/alerts       - ALERTS_CHANNEL constant
-  core/redis_manager- redis_manager.client
+Validates origin and administrator sessions before accepting
+connections. Rechecks authorization during alert delivery
+and periodically while connected.
 """
 
 import asyncio
@@ -26,6 +15,11 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 from app.core.alerts import ALERTS_CHANNEL
 from app.core.redis_manager import redis_manager
+from app.core.security.websocket_auth import (
+    SESSION_CHECK_INTERVAL,
+    authorize_alert_socket,
+    valid_websocket_origin,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -34,54 +28,102 @@ router = APIRouter()
 
 @router.websocket("/ws/alerts")
 async def ws_alerts(websocket: WebSocket) -> None:
-    """
-    Stream real time threat alerts to connected WebSocket clients
-    via Redis pub/sub relay.
+    """Stream live alerts to authorized administrator sessions."""
 
-    Each client gets its own Redis subscriber so this works correctly
-    across multiple FastAPI workers.
-    """
-    await websocket.accept()
-
-    redis = redis_manager.client
-    if redis is None:
-        await websocket.close(code=1011, reason="Redis not available")
+    if not valid_websocket_origin(websocket):
+        await websocket.close(code=1008)
         return
 
+    if not await authorize_alert_socket(websocket):
+        await websocket.close(code=1008)
+        return
+
+    redis = redis_manager.client
+
+    if redis is None:
+        await websocket.close(code=1011)
+        return
+
+    await websocket.accept()
+
     pubsub = redis.pubsub()
-    await pubsub.subscribe(ALERTS_CHANNEL)
+    tasks = []
+    authorization_lock = asyncio.Lock()
 
-    async def _relay() -> None:
+    async def check_authorization():
+        async with authorization_lock:
+            return await authorize_alert_socket(websocket)
+
+    async def _relay():
         async for message in pubsub.listen():
-            if message["type"] == "message":
-                await websocket.send_text(message["data"])
+            if message["type"] != "message":
+                continue
 
-    async def _receive() -> None:
-        try:
-            while True:
-                message = await websocket.receive()
+            if not await check_authorization():
+                return "unauthorized"
 
-                if message["type"] == "websocket.disconnect":
-                    break
+            await websocket.send_text(message["data"])
 
-        except WebSocketDisconnect:
-            pass
+    async def _receive():
+        while True:
+            message = await websocket.receive()
 
-    relay_task = asyncio.create_task(_relay())
-    receive_task = asyncio.create_task(_receive())
-    tasks = [relay_task, receive_task]
+            if message["type"] == "websocket.disconnect":
+                return "disconnected"
+
+    async def _monitor_session():
+        while True:
+            await asyncio.sleep(SESSION_CHECK_INTERVAL)
+
+            if not await check_authorization():
+                return "unauthorized"
 
     try:
-        done, _ = await asyncio.wait(
+        await pubsub.subscribe(ALERTS_CHANNEL)
+
+        tasks = [
+            asyncio.create_task(_relay()),
+            asyncio.create_task(_receive()),
+            asyncio.create_task(_monitor_session()),
+        ]
+
+        done, pending = await asyncio.wait(
             tasks,
             return_when=asyncio.FIRST_COMPLETED,
         )
 
-        for task in done:
-            task.result()
+        for task in pending:
+            task.cancel()
+
+        await asyncio.gather(
+            *pending,
+            return_exceptions=True,
+        )
+
+        results = [task.result() for task in done]
+
+        if (
+            "unauthorized" in results
+            and "disconnected" not in results
+        ):
+            await websocket.close(
+                code=1008,
+                reason="Session no longer authorized",
+            )
 
     except WebSocketDisconnect:
         pass
+
+    except Exception as exc:
+        logger.warning(
+            "WebSocket stream interrupted: %s",
+            type(exc).__name__,
+        )
+
+        try:
+            await websocket.close(code=1011)
+        except (RuntimeError, WebSocketDisconnect):
+            pass
 
     finally:
         for task in tasks:

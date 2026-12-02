@@ -27,9 +27,9 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from sqlmodel import SQLModel
 
 from app.config import settings
-from app.models import ModelMetadata, ThreatEvent
+from app.models import ModelMetadata, ThreatEvent, User
 
-_ = (ModelMetadata, ThreatEvent)
+_ = (ModelMetadata, ThreatEvent, User)
 
 target_metadata = SQLModel.metadata
 config = context.config
