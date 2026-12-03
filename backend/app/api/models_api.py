@@ -167,7 +167,9 @@ async def _retrain_from_db(
 
         async with session_factory() as session:
             count = (await session.execute(
-                select(func.count()).select_from(ThreatEvent)
+                select(func.count())
+                .select_from(ThreatEvent)
+                .where(ThreatEvent.data_source_id.is_(None))
             )).scalar_one()
 
             if count == 0:
@@ -181,6 +183,7 @@ async def _retrain_from_db(
 
             rows = (await session.execute(
                 select(ThreatEvent)
+                .where(ThreatEvent.data_source_id.is_(None))
             )).scalars().all()
 
         vectors: list[list[float]] = []

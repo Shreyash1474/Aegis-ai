@@ -37,7 +37,7 @@ import asyncio
 import logging
 import uuid
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 import redis.asyncio as aioredis
@@ -57,6 +57,7 @@ from app.core.features.distributed import DistributedAggregator
 from app.core.features.encoder import encode_for_inference
 from app.core.features.mappings import WINDOWED_FEATURE_NAMES
 from app.core.features.extractor import extract_request_features
+from app.core.ingestion.envelope import IngestedLog
 from app.core.ingestion.parsers import ParsedLogEntry, parse_combined
 
 try:
@@ -127,7 +128,7 @@ class Pipeline:
         feature_queue_size: int = 200,
         alert_queue_size: int = 100,
     ) -> None:
-        self.raw_queue: asyncio.Queue[str | None] = asyncio.Queue(
+        self.raw_queue: asyncio.Queue[str | IngestedLog | None] = asyncio.Queue(
             maxsize=raw_queue_size)
         self._parsed_queue: asyncio.Queue[ParsedLogEntry
                                           | None] = asyncio.Queue(
@@ -197,7 +198,15 @@ class Pipeline:
                 await self._parsed_queue.put(None)
                 break
             try:
-                entry = parse_combined(line)
+                if isinstance(line, IngestedLog):
+                    entry = parse_combined(line.line)
+                    if entry is not None:
+                        entry = replace(
+                            entry,
+                            data_source_id=line.data_source_id,
+                        )
+                else:
+                    entry = parse_combined(line)
                 if entry is not None:
                     await self._parsed_queue.put(entry)
                     self._stats["parsed"] += 1
@@ -240,6 +249,7 @@ class Pipeline:
                         user_agent=entry.user_agent,
                         response_size=entry.response_size,
                         timestamp=entry.timestamp.timestamp(),
+                        data_source_id=entry.data_source_id,
                     )
                 except RedisError:
                     self._stats['aggregation_errors'] += 1
@@ -259,6 +269,7 @@ class Pipeline:
                         ip=entry.ip,
                         path=entry.path,
                         status_code=entry.status_code,
+                        data_source_id=entry.data_source_id,
                     )
                 )
 

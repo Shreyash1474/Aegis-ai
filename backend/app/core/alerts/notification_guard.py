@@ -1,6 +1,7 @@
 """Notification deduplication for AEGIS-AI."""
 
 from hashlib import sha256
+from uuid import UUID
 
 from redis.exceptions import RedisError
 
@@ -14,6 +15,7 @@ async def should_publish_alert(
     severity: str,
     matched_rules: list[str],
     target_path: str = "",
+    data_source_id: UUID | None = None,
 ) -> bool:
     """Limit repeated flood notifications without losing evidence."""
 
@@ -33,7 +35,13 @@ async def should_publish_alert(
         scope = f"source:{source_ip}"
 
     fingerprint = sha256(
-        repr((scope, target_path, severity, rule_signature)).encode()
+        repr((
+            data_source_id,
+            scope,
+            target_path,
+            severity,
+            rule_signature,
+        )).encode()
     ).hexdigest()
 
     key = f"aegis:notification:{fingerprint}"

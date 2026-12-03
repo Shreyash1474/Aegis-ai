@@ -33,6 +33,7 @@ import {
   LuUsers,
   LuCodeXml,
   LuGithub,
+  LuServer,
 } from 'react-icons/lu'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { ROUTES } from '@/config'
@@ -46,6 +47,7 @@ const NAV_ITEMS = [
   { path: ROUTES.PHISHING, label: 'Phishing Intelligence', icon: LuScanSearch },
   { path: ROUTES.MODELS, label: 'ML Models', icon: LuCpu },
   { path: ROUTES.AUDIT, label: 'Security Audit Logs', icon: LuShieldCheck },
+  { path: '/sources', label: 'Data Sources', icon: LuServer },
   { path: ROUTES.USERS, label: 'User Management', icon: LuUsers },
 ]
 
@@ -80,7 +82,10 @@ export function Shell(): React.ReactElement {
     if (role === 'admin') return true
     if (item.path === ROUTES.DASHBOARD) return true
 
-    return role === 'analyst' && item.path === ROUTES.PHISHING
+    return role === 'analyst' && (
+      item.path === ROUTES.PHISHING ||
+      item.path === '/sources'
+    )
   })
   const location = useLocation()
   const { sidebarOpen, sidebarCollapsed, toggleSidebar, toggleSidebarCollapsed } =

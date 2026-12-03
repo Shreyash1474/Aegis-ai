@@ -8,12 +8,13 @@ import {
   LuArrowRight,
 } from 'react-icons/lu'
 
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '@/core/auth/auth.store'
 import styles from './workspace.module.scss'
 
 export function Component() {
   const user = useAuthStore((state) => state.user)
+  const navigate = useNavigate()
 
   return (
     <div className={styles.page}>
@@ -75,13 +76,16 @@ export function Component() {
           <span>03 · Receive security intelligence</span>
         </div>
 
-        <button type="button" disabled>
+        <button
+          type="button"
+          onClick={() => navigate('/sources')}
+        >
           <LuServer />
           Connect infrastructure
         </button>
 
         <small>
-          Infrastructure integration is not available yet.
+          Register your server and configure its secure log connector.
         </small>
       </section>
 

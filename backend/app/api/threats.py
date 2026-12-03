@@ -28,6 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_session
 from app.api.auth_deps import require_admin
+from app.models.user import User
 from app.schemas.threats import ThreatEventResponse, ThreatListResponse
 from app.services import threat_service
 
@@ -41,6 +42,7 @@ router = APIRouter(
 @router.get("", response_model=ThreatListResponse)
 async def list_threats(
         session: AsyncSession = Depends(get_session),
+        user: User = Depends(require_admin),
         limit: int = Query(50, ge=1, le=100),
         offset: int = Query(0, ge=0),
         severity: str | None = Query(None),
@@ -61,6 +63,7 @@ async def list_threats(
         since,
         until,
         mapped_only=mapped_only,
+        user=user,
     )
 
 
@@ -68,11 +71,12 @@ async def list_threats(
 async def get_threat(
         threat_id: uuid.UUID,
         session: AsyncSession = Depends(get_session),
+        user: User = Depends(require_admin),
 ) -> ThreatEventResponse:
     """
     Fetch a single threat event by ID.
     """
-    result = await threat_service.get_threat_by_id(session, threat_id)
+    result = await threat_service.get_threat_by_id(session, threat_id, user=user)
     if result is None:
         raise HTTPException(status_code=404, detail="Threat event not found")
     return result

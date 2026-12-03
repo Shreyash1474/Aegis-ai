@@ -74,6 +74,10 @@ const routes: RouteObject[] = [
                 path: ROUTES.PHISHING,
                 lazy: () => import('@/pages/phishing'),
               },
+              {
+                path: '/sources',
+                lazy: () => import('@/pages/sources'),
+              },
             ],
           },
         ],

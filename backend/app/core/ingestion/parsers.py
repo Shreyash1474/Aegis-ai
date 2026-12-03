@@ -28,6 +28,7 @@ Connects to:
 import re
 from dataclasses import dataclass
 from datetime import datetime
+from uuid import UUID
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,6 +47,7 @@ class ParsedLogEntry:
     referer: str
     user_agent: str
     raw_line: str
+    data_source_id: UUID | None = None
 
 
 _TIMESTAMP_FMT = "%d/%b/%Y:%H:%M:%S %z"

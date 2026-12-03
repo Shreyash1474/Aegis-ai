@@ -85,6 +85,7 @@ class AlertDispatcher:
                 severity,
                 scored.rule_result.matched_rules,
                 target_path=scored.entry.path,
+                data_source_id=scored.entry.data_source_id,
             ):
                 await self._publish_alert(
                     scored, severity, threat_id
@@ -113,6 +114,7 @@ class AlertDispatcher:
         """
         alert = WebSocketAlert(
             id=threat_id,
+            data_source_id=scored.entry.data_source_id,
             timestamp=scored.entry.timestamp,
             source_ip=scored.entry.ip,
             request_method=scored.entry.method,

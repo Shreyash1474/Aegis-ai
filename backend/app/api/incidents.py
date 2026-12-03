@@ -14,6 +14,7 @@ from app.core.security.audit import (
 )
 from app.models.user import User
 from app.api.auth_deps import require_admin
+from app.core.security.workspace import workspace_filter
 from app.api.auth import require_same_origin
 from app.models.threat_event import ThreatEvent
 from app.core.intelligence.correlation import correlate_events
@@ -28,6 +29,7 @@ router = APIRouter(
 
 @router.get("")
 async def list_incidents(
+    user: User = Depends(require_admin),
     session: AsyncSession = Depends(get_session),
     window_minutes: int = Query(15, ge=1, le=1440),
     min_events: int = Query(2, ge=2, le=100),
@@ -35,6 +37,7 @@ async def list_incidents(
 ):
     query = (
         select(ThreatEvent)
+        .where(workspace_filter(user))
         .order_by(ThreatEvent.created_at.desc())
         .limit(limit + 1)
     )
@@ -90,6 +93,7 @@ async def analyze_security_incident(
 
     result = await session.execute(
         select(ThreatEvent)
+        .where(workspace_filter(user))
         .order_by(ThreatEvent.created_at.desc())
         .limit(limit)
     )

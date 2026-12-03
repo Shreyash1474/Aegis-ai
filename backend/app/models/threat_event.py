@@ -22,6 +22,8 @@ Connects to:
   core/alerts/dispatcher  - persisted on MEDIUM+ severity
 """
 
+from uuid import UUID
+
 from sqlalchemy import (
     Column,
     Float,
@@ -43,6 +45,11 @@ class ThreatEvent(TimestampedModel, table=True):
     __tablename__ = "threat_events"
     __table_args__ = (
         Index("idx_threat_events_created_at", "created_at"),
+        Index(
+            "idx_threat_events_source_created",
+            "data_source_id",
+            "created_at",
+        ),
         Index("idx_threat_events_source_ip", "source_ip"),
         Index("idx_threat_events_severity", "severity"),
         Index("idx_threat_events_score", "threat_score"),
@@ -51,6 +58,12 @@ class ThreatEvent(TimestampedModel, table=True):
             "reviewed",
             postgresql_where=text("reviewed = FALSE"),
         ),
+    )
+
+    data_source_id: UUID | None = Field(
+        default=None,
+        foreign_key="data_sources.id",
+        ondelete="RESTRICT",
     )
 
     source_ip: str = Field(max_length=45)

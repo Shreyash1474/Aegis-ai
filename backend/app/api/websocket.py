@@ -13,6 +13,9 @@ import logging
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
+from pydantic import ValidationError
+
+from app.schemas.websocket import WebSocketAlert
 from app.core.alerts import ALERTS_CHANNEL
 from app.core.redis_manager import redis_manager
 from app.core.security.websocket_auth import (
@@ -28,7 +31,7 @@ router = APIRouter()
 
 @router.websocket("/ws/alerts")
 async def ws_alerts(websocket: WebSocket) -> None:
-    """Stream live alerts to authorized administrator sessions."""
+    """Stream live alerts to authorized workspace sessions."""
 
     if not valid_websocket_origin(websocket):
         await websocket.close(code=1008)
@@ -62,7 +65,23 @@ async def ws_alerts(websocket: WebSocket) -> None:
             if not await check_authorization():
                 return "unauthorized"
 
-            await websocket.send_text(message["data"])
+            try:
+                alert = WebSocketAlert.model_validate_json(
+                    message["data"]
+                )
+            except (ValidationError, TypeError, ValueError):
+                continue
+
+            async with authorization_lock:
+                allowed = await authorize_alert_socket(
+                    websocket,
+                    alert=alert,
+                )
+
+            if not allowed:
+                continue
+
+            await websocket.send_text(alert.model_dump_json())
 
     async def _receive():
         while True:

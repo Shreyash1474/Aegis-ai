@@ -36,6 +36,7 @@ const ACTION_LABELS: Record<AuditAction, string> = {
   'users.activate': 'Account activation',
   'users.deactivate': 'Account deactivation',
   'sources.create': 'Infrastructure connected',
+  'sources.rotate': 'Integration key rotated',
   'sources.revoke': 'Integration revoked',
   'sources.delete': 'Infrastructure removed',
 }

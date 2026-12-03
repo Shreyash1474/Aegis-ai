@@ -35,6 +35,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.detection.ensemble import classify_severity
 from app.core.ingestion.pipeline import ScoredRequest
 from app.models.threat_event import ThreatEvent
+from app.models.user import User
+from app.core.security.workspace import workspace_filter
 from app.schemas.threats import (
     GeoInfo,
     ThreatEventResponse,
@@ -80,12 +82,23 @@ async def get_threats(
     since: datetime | None = None,
     until: datetime | None = None,
     mapped_only: bool = False,
+    user: User | None = None,
 ) -> ThreatListResponse:
     """
     Query threat events with optional filters, returning a paginated response.
     """
-    query = select(ThreatEvent)
-    count_query = select(func.count()).select_from(ThreatEvent)
+    visibility = (
+        workspace_filter(user)
+        if user is not None
+        else ThreatEvent.data_source_id.is_(None)
+    )
+
+    query = select(ThreatEvent).where(visibility)
+    count_query = (
+        select(func.count())
+        .select_from(ThreatEvent)
+        .where(visibility)
+    )
 
     if severity:
         query = query.where(
@@ -136,11 +149,23 @@ async def get_threats(
 async def get_threat_by_id(
     session: AsyncSession,
     threat_id: uuid.UUID,
+    user: User | None = None,
 ) -> ThreatEventResponse | None:
     """
     Fetch a single threat event by its UUID.
     """
-    result = await session.get(ThreatEvent, threat_id)
+    visibility = (
+        workspace_filter(user)
+        if user is not None
+        else ThreatEvent.data_source_id.is_(None)
+    )
+
+    result = await session.scalar(
+        select(ThreatEvent).where(
+            ThreatEvent.id == threat_id,
+            visibility,
+        )
+    )
     if result is None:
         return None
     return _to_response(result)
@@ -154,6 +179,7 @@ async def create_threat_event(
     Persist a scored request as a threat event in the database.
     """
     event = ThreatEvent(
+        data_source_id=scored.entry.data_source_id,
         source_ip=scored.entry.ip,
         request_method=scored.entry.method,
         request_path=scored.entry.path,

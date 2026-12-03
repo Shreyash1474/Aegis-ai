@@ -4,6 +4,7 @@ from collections import OrderedDict, Counter, deque
 from hashlib import sha256
 from ipaddress import ip_address
 from time import monotonic
+from uuid import UUID
 
 
 WINDOW_SECONDS = 60
@@ -21,6 +22,7 @@ class DistributedAggregator:
         ip: str,
         path: str,
         status_code: int,
+        data_source_id: UUID | None = None,
     ) -> dict[str, float]:
 
         try:
@@ -29,7 +31,10 @@ class DistributedAggregator:
             return {}
 
         now = monotonic()
-        target = sha256(path.encode()).hexdigest()
+        target = (
+            data_source_id,
+            sha256(path.encode()).hexdigest(),
+        )
 
         if target not in self._targets:
             if len(self._targets) >= MAX_TARGETS:

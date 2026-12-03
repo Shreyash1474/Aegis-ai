@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 
 CACHE_TTL = 1800
 LOCK_TTL = 90
-CACHE_VERSION = "v3"
+CACHE_VERSION = "v4"
 MAX_REQUESTS_PER_MINUTE = 10
 MAX_CACHED_REPORTS = 200
 RATE_WINDOW = 60
@@ -75,6 +75,7 @@ def evidence_fingerprint(incident):
     payload = {
         "version": CACHE_VERSION,
         "incident_id": incident["incident_id"],
+        "data_source_id": incident.get("data_source_id"),
         "event_ids": sorted(incident.get("event_ids", [])),
         "context": prepare_context(incident),
         "model": settings.gemini_model,

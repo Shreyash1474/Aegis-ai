@@ -227,6 +227,9 @@ def create_app() -> FastAPI:
     from app.api.users import router as users_router
     app.include_router(users_router)
 
+    from app.api.sources import router as sources_router
+    app.include_router(sources_router)
+
     @app.exception_handler(RequestValidationError)
     async def sanitized_validation_error(request, exc):
         errors = [

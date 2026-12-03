@@ -13,11 +13,16 @@ def correlate_events(
     grouped = defaultdict(list)
 
     for event in events:
-        grouped[event.source_ip].append(event)
+        grouped[
+            (
+                getattr(event, "data_source_id", None),
+                event.source_ip,
+            )
+        ].append(event)
 
     incidents = []
 
-    for source_ip, group in grouped.items():
+    for (_, source_ip), group in grouped.items():
         group.sort(key=lambda event: event.created_at)
         cluster = []
 
@@ -105,6 +110,11 @@ def build_incident(source_ip, events):
 
     return {
         "incident_id": incident_id,
+        "data_source_id": (
+            str(events[0].data_source_id)
+            if getattr(events[0], "data_source_id", None)
+            else None
+        ),
         "source_ip": source_ip,
         "event_count": len(events),
         "synthetic_event_count": synthetic_event_count,

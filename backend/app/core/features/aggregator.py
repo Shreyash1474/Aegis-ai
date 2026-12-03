@@ -27,6 +27,7 @@ Connects to:
 import hashlib
 import math
 from collections import Counter
+from uuid import UUID
 
 import redis.asyncio as aioredis
 
@@ -62,12 +63,17 @@ class WindowAggregator:
         user_agent: str,
         response_size: int,
         timestamp: float,
+        data_source_id: UUID | None = None,
     ) -> dict[str, float]:
         """
         Record a request into Redis sorted sets and return all 12
         per-IP windowed features.
         """
-        prefix = f"ip:{ip}"
+        prefix = (
+            f"aegis:source:{data_source_id}:ip:{ip}"
+            if data_source_id is not None
+            else f"ip:{ip}"
+        )
         keys = {
             "requests": f"{prefix}:requests",
             "paths": f"{prefix}:paths",

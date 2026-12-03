@@ -13,4 +13,12 @@ from app.models.user import User
 
 from app.models.audit_event import AuditEvent
 
-__all__ = ["ModelMetadata", "ThreatEvent", "User", "AuditEvent"]
+from app.models.data_source import DataSource
+
+__all__ = [
+    "ModelMetadata",
+    "ThreatEvent",
+    "User",
+    "AuditEvent",
+    "DataSource",
+]

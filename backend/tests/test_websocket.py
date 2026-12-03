@@ -107,7 +107,23 @@ async def test_relay_task_cancelled(websocket_env):
 async def test_alert_delivery(websocket_env):
     websocket, pubsub = websocket_env
 
-    payload = '{"severity":"HIGH","source":"test"}'
+    from datetime import datetime, UTC
+    from uuid import uuid4
+    from app.schemas.websocket import WebSocketAlert
+
+    payload = WebSocketAlert(
+        id=uuid4(),
+        data_source_id=None,
+        timestamp=datetime.now(UTC),
+        source_ip="192.0.2.100",
+        request_method="GET",
+        request_path="/synthetic-test",
+        threat_score=0.95,
+        severity="HIGH",
+        component_scores={"rule": 0.95},
+        matched_rules=["SQL_INJECTION"],
+        test_tagged=True,
+    ).model_dump_json()
     delivered = asyncio.Event()
 
     async def listen():

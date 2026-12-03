@@ -10,6 +10,7 @@ export const AuditActionSchema = z.enum([
   'users.activate',
   'users.deactivate',
   'sources.create',
+  'sources.rotate',
   'sources.revoke',
   'sources.delete',
 ])

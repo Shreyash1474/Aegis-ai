@@ -4,6 +4,11 @@ import asyncio
 import logging
 
 from fastapi import WebSocket
+from sqlalchemy import select
+
+from app.models.threat_event import ThreatEvent
+from app.schemas.websocket import WebSocketAlert
+from app.core.security.workspace import workspace_filter
 
 from app.config import settings
 from app.core.redis_manager import redis_manager
@@ -41,8 +46,9 @@ def valid_websocket_origin(websocket: WebSocket) -> bool:
 
 async def authorize_alert_socket(
     websocket: WebSocket,
+    alert: WebSocketAlert | None = None,
 ) -> bool:
-    """Allow active administrator sessions only."""
+    """Authorize active sessions and workspace alert access."""
 
     token = websocket.cookies.get(SESSION_COOKIE_NAME)
 
@@ -66,12 +72,28 @@ async def authorize_alert_socket(
             async with factory() as session:
                 user = await session.get(User, identity.user_id)
 
-                return bool(
+                authorized = bool(
                     user is not None
                     and user.is_active
-                    and user.role == "admin"
+                    and user.role in ("admin", "analyst")
                     and user.session_generation == identity.generation
                 )
+
+                if not authorized:
+                    return False
+
+                if alert is None:
+                    return True
+
+                statement = select(ThreatEvent.id).where(
+                    ThreatEvent.id == alert.id,
+                    ThreatEvent.data_source_id == alert.data_source_id,
+                    workspace_filter(user),
+                )
+
+                return (
+                    await session.scalar(statement)
+                ) is not None
 
     except Exception as exc:
         logger.warning(

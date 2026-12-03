@@ -24,6 +24,7 @@ class AuditAction(StrEnum):
     USER_ACTIVATE = "users.activate"
     USER_DEACTIVATE = "users.deactivate"
     SOURCE_CREATE = "sources.create"
+    SOURCE_ROTATE = "sources.rotate"
     SOURCE_REVOKE = "sources.revoke"
     SOURCE_DELETE = "sources.delete"
 

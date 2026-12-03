@@ -28,6 +28,7 @@ class WebSocketAlert(BaseModel):
     """
 
     id: UUID
+    data_source_id: UUID | None = None
     event: Literal["threat"] = "threat"
     timestamp: datetime
     source_ip: str
