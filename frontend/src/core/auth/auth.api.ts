@@ -84,3 +84,34 @@ export async function registerAccount(
     response.data,
   ).message
 }
+
+
+const sessionStatusSchema = z.object({
+  remaining_seconds: z.number().int().positive(),
+})
+
+export async function getSessionStatus(
+  signal?: AbortSignal,
+): Promise<number> {
+  const response = await apiClient.get('/auth/session', {
+    signal,
+  })
+
+  return sessionStatusSchema.parse(
+    response.data,
+  ).remaining_seconds
+}
+
+export async function refreshSession(
+  signal?: AbortSignal,
+): Promise<number> {
+  const response = await apiClient.post(
+    '/auth/activity',
+    undefined,
+    { signal },
+  )
+
+  return sessionStatusSchema.parse(
+    response.data,
+  ).remaining_seconds
+}

@@ -8,6 +8,8 @@ from fakeredis.aioredis import FakeRedis
 
 from app.core.security.sessions import (
     SESSION_TTL_SECONDS,
+    SESSION_IDLE_SECONDS,
+    refresh_session_activity,
     create_session,
     get_session_identity,
     get_session_user,
@@ -122,3 +124,94 @@ async def test_corrupted_session_rejected():
         await redis.set(session_key(token), "invalid-json")
 
         assert await get_session_identity(redis, token) is None
+
+
+@pytest.mark.asyncio
+async def test_idle_session_initial_ttl():
+    async with FakeRedis() as redis:
+        token = await create_session(redis, uuid4(), 1)
+
+        ttl = await redis.ttl(session_key(token))
+
+        assert 0 < ttl <= SESSION_IDLE_SECONDS
+
+
+@pytest.mark.asyncio
+async def test_idle_session_refresh():
+    async with FakeRedis() as redis:
+        token = await create_session(redis, uuid4(), 1)
+
+        await redis.expire(session_key(token), 30)
+
+        remaining = await refresh_session_activity(redis, token)
+
+        assert remaining is not None
+        assert 590 <= remaining <= 600
+        assert await redis.ttl(session_key(token)) >= 590
+
+
+@pytest.mark.asyncio
+async def test_session_reads_do_not_extend_idle_timeout():
+    async with FakeRedis() as redis:
+        token = await create_session(redis, uuid4(), 1)
+
+        await redis.expire(session_key(token), 30)
+
+        assert await get_session_identity(redis, token) is not None
+        assert 0 < await redis.ttl(session_key(token)) <= 30
+
+
+@pytest.mark.asyncio
+async def test_expired_session_cannot_be_refreshed():
+    async with FakeRedis() as redis:
+        token = await create_session(redis, uuid4(), 1)
+
+        await redis.expire(session_key(token), 0)
+
+        assert await refresh_session_activity(redis, token) is None
+
+
+@pytest.mark.asyncio
+async def test_revoked_session_cannot_be_refreshed():
+    async with FakeRedis() as redis:
+        token = await create_session(redis, uuid4(), 1)
+
+        await revoke_session(redis, token)
+
+        assert await refresh_session_activity(redis, token) is None
+
+
+@pytest.mark.asyncio
+async def test_absolute_lifetime_limits_refresh():
+    import time
+
+    async with FakeRedis() as redis:
+        token = await create_session(redis, uuid4(), 1)
+        key = session_key(token)
+
+        payload = json.loads(await redis.get(key))
+        payload["expires_at"] = int(time.time()) + 30
+
+        await redis.set(key, json.dumps(payload), ex=600)
+
+        remaining = await refresh_session_activity(redis, token)
+
+        assert remaining is not None
+        assert 0 < remaining <= 30
+
+
+@pytest.mark.asyncio
+async def test_absolute_expiration_rejected():
+    import time
+
+    async with FakeRedis() as redis:
+        token = await create_session(redis, uuid4(), 1)
+        key = session_key(token)
+
+        payload = json.loads(await redis.get(key))
+        payload["expires_at"] = int(time.time()) - 1
+
+        await redis.set(key, json.dumps(payload), ex=600)
+
+        assert await get_session_identity(redis, token) is None
+        assert await refresh_session_activity(redis, token) is None

@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { SessionMonitor } from './session-monitor'
 import { Navigate, Outlet } from 'react-router-dom'
 import { LuShieldCheck, LuLoaderCircle } from 'react-icons/lu'
 import { getCurrentUser } from './auth.api'
@@ -66,5 +67,10 @@ export function AuthGuard() {
     return <Navigate to="/login" replace />
   }
 
-  return <Outlet />
+  return (
+    <>
+      <SessionMonitor />
+      <Outlet />
+    </>
+  )
 }

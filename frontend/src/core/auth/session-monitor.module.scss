@@ -1,0 +1,85 @@
+.dialog {
+  width: min(440px, calc(100vw - 32px));
+  padding: 32px;
+  border: 1px solid #63303b;
+  border-radius: 16px;
+  background: #111318;
+  color: #f1f5f9;
+  text-align: center;
+  box-shadow: 0 24px 80px #000a;
+
+  &::backdrop {
+    background: #000b;
+    backdrop-filter: blur(5px);
+  }
+
+  h2 {
+    margin: 14px 0;
+    font-size: 23px;
+  }
+
+  p {
+    color: #a1a1aa;
+    line-height: 1.6;
+    font-size: 14px;
+  }
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  margin: 0 auto 20px;
+  border-radius: 50%;
+  color: #ff334f;
+  background: #32131d;
+}
+
+.brand {
+  color: #fb7185;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.countdown {
+  color: #ff334f;
+  font-size: 42px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  margin: 18px 0 10px;
+}
+
+.progress {
+  width: 100%;
+  height: 5px;
+  accent-color: #e11d48;
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 24px;
+
+  button {
+    flex: 1;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid #363944;
+    background: #191c23;
+    color: #f1f5f9;
+    cursor: pointer;
+    font-weight: 600;
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: wait;
+    }
+  }
+
+  .primary {
+    background: #be123c;
+    border-color: #e11d48;
+  }
+}

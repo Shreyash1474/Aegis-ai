@@ -32,7 +32,8 @@ from app.core.security.auth_telemetry import record_auth_attempt
 from app.core.security.auth_events import persist_auth_signal
 from app.core.security.sessions import (
     SESSION_COOKIE_NAME,
-    SESSION_TTL_SECONDS,
+    refresh_session_activity,
+    session_key,
     create_session,
     get_session_user,
     revoke_session,
@@ -237,7 +238,6 @@ async def login(
     response.set_cookie(
         key=SESSION_COOKIE_NAME,
         value=token,
-        max_age=SESSION_TTL_SECONDS,
         httponly=True,
         secure=secure_cookie(),
         samesite="strict",
@@ -269,6 +269,64 @@ async def current_user(
     response.headers["Cache-Control"] = "no-store"
 
     return AuthenticatedUser.model_validate(user)
+
+
+@router.get("/session")
+async def session_status(
+    request: Request,
+    response: Response,
+    user: User = Depends(require_authenticated_user),
+):
+    redis = require_redis()
+    token = request.cookies.get(SESSION_COOKIE_NAME, "")
+
+    try:
+        remaining = await redis.ttl(session_key(token))
+    except RedisError:
+        raise HTTPException(
+            status_code=503,
+            detail="Authentication service unavailable",
+        ) from None
+
+    if remaining <= 0:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired session",
+        )
+
+    response.headers["Cache-Control"] = "no-store"
+
+    return {"remaining_seconds": remaining}
+
+
+@router.post("/activity")
+async def session_activity(
+    request: Request,
+    response: Response,
+    user: User = Depends(require_authenticated_user),
+):
+    require_same_origin(request)
+
+    redis = require_redis()
+    token = request.cookies.get(SESSION_COOKIE_NAME, "")
+
+    try:
+        remaining = await refresh_session_activity(redis, token)
+    except RedisError:
+        raise HTTPException(
+            status_code=503,
+            detail="Authentication service unavailable",
+        ) from None
+
+    if remaining is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired session",
+        )
+
+    response.headers["Cache-Control"] = "no-store"
+
+    return {"remaining_seconds": remaining}
 
 
 @router.post("/logout", response_model=LogoutResponse)
