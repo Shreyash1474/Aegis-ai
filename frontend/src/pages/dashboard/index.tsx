@@ -19,6 +19,8 @@
 // ===================
 
 import { useEffect, useMemo } from 'react'
+import { Link } from 'react-router-dom'
+import { useAuthStore } from '@/core/auth/auth.store'
 import { useAlerts, useModelStatus, useStats } from '@/api/hooks'
 import { useThreats } from '@/api/hooks/useThreats'
 import { AlertFeed, StatCard } from '@/components'
@@ -114,7 +116,8 @@ function RankedList({
 }
 
 export function Component(): React.ReactElement {
-  const { data: stats, isLoading: statsLoading } = useStats()
+  const role = useAuthStore((state) => state.user?.role)
+  const { data: stats, isLoading: statsLoading, isError: statsError } = useStats()
   const { data: modelStatus } = useModelStatus()
   const {
     alerts,
@@ -179,6 +182,15 @@ export function Component(): React.ReactElement {
     })
   }, [mappedThreatData])
 
+  if (statsError) {
+    return (
+      <div className={styles.loading} role="alert">
+        Unable to load workspace statistics.
+        Please refresh or sign in again.
+      </div>
+    )
+  }
+
   if (statsLoading || !stats) {
     return <div className={styles.loading}>Loading dashboard...</div>
   }
@@ -187,6 +199,24 @@ export function Component(): React.ReactElement {
 
   return (
     <div className={styles.page}>
+      {role === 'analyst' && (
+        <section className={styles.intelligencePanel}>
+          <span className={styles.panelEyebrow}>
+            PRIVATE SECURITY WORKSPACE
+          </span>
+          <h2 className={styles.panelTitle}>
+            Your infrastructure intelligence
+          </h2>
+          <p>
+            Monitor security events from your registered
+            infrastructure. Other accounts' evidence is
+            excluded from this workspace.
+          </p>
+          <Link to="/sources" style={{ color: '#fb7185' }}>
+            Connect or manage infrastructure
+          </Link>
+        </section>
+      )}
       <div className={styles.statRow}>
         <StatCard label="Threats Detected" value={stats.threats_detected} />
         <StatCard label="Threats Stored" value={stats.threats_stored} />

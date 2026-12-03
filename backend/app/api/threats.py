@@ -27,22 +27,24 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_session
-from app.api.auth_deps import require_admin
+from app.api.auth_deps import require_permission
+from app.core.security.permissions import Permission
 from app.models.user import User
 from app.schemas.threats import ThreatEventResponse, ThreatListResponse
 from app.services import threat_service
 
+view_threats = require_permission(Permission.VIEW_THREATS)
+
 router = APIRouter(
     prefix="/threats",
     tags=["threats"],
-    dependencies=[Depends(require_admin)],
 )
 
 
 @router.get("", response_model=ThreatListResponse)
 async def list_threats(
         session: AsyncSession = Depends(get_session),
-        user: User = Depends(require_admin),
+        user: User = Depends(view_threats),
         limit: int = Query(50, ge=1, le=100),
         offset: int = Query(0, ge=0),
         severity: str | None = Query(None),
@@ -71,7 +73,7 @@ async def list_threats(
 async def get_threat(
         threat_id: uuid.UUID,
         session: AsyncSession = Depends(get_session),
-        user: User = Depends(require_admin),
+        user: User = Depends(view_threats),
 ) -> ThreatEventResponse:
     """
     Fetch a single threat event by ID.

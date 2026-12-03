@@ -2,14 +2,8 @@ import { lazy, Suspense } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuthStore } from './auth.store'
 
-const AdminDashboard = lazy(() =>
+const SecurityDashboard = lazy(() =>
   import('@/pages/dashboard').then((module) => ({
-    default: module.Component,
-  })),
-)
-
-const UserDashboard = lazy(() =>
-  import('@/pages/workspace').then((module) => ({
     default: module.Component,
   })),
 )
@@ -23,10 +17,8 @@ export function RoleHome() {
 
   return (
     <Suspense fallback={<div>Loading workspace...</div>}>
-      {user.role === 'admin' ? (
-        <AdminDashboard />
-      ) : user.role === 'analyst' ? (
-        <UserDashboard />
+      {['admin', 'analyst'].includes(user.role) ? (
+        <SecurityDashboard key={user.id + ':' + user.role} />
       ) : (
         <div>
           <h2>Demo workspace</h2>

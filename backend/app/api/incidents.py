@@ -13,23 +13,26 @@ from app.core.security.audit import (
     AuditResource,
 )
 from app.models.user import User
-from app.api.auth_deps import require_admin
+from app.api.auth_deps import require_permission
+from app.core.security.permissions import Permission
 from app.core.security.workspace import workspace_filter
 from app.api.auth import require_same_origin
 from app.models.threat_event import ThreatEvent
 from app.core.intelligence.correlation import correlate_events
 from app.core.intelligence.mitre import map_techniques
 
+view_incidents = require_permission(Permission.VIEW_INCIDENTS)
+analyze_incidents = require_permission(Permission.ANALYZE_INCIDENTS)
+
 router = APIRouter(
     prefix="/incidents",
     tags=["incidents"],
-    dependencies=[Depends(require_admin)],
 )
 
 
 @router.get("")
 async def list_incidents(
-    user: User = Depends(require_admin),
+    user: User = Depends(view_incidents),
     session: AsyncSession = Depends(get_session),
     window_minutes: int = Query(15, ge=1, le=1440),
     min_events: int = Query(2, ge=2, le=100),
@@ -75,7 +78,7 @@ async def list_incidents(
 async def analyze_security_incident(
     incident_id: str,
     request: Request,
-    user: User = Depends(require_admin),
+    user: User = Depends(analyze_incidents),
     session: AsyncSession = Depends(get_session),
     window_minutes: int = Query(15, ge=1, le=1440),
     min_events: int = Query(2, ge=2, le=100),

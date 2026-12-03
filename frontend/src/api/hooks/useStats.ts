@@ -1,3 +1,4 @@
+import { useAuthStore } from '@/core/auth/auth.store'
 // ===================
 // © AngelaMos | 2026
 // useStats.ts
@@ -20,14 +21,20 @@ import { API_ENDPOINTS, QUERY_KEYS } from '@/config'
 import { apiClient, QUERY_STRATEGIES } from '@/core/api'
 
 export function useStats(range = '24h') {
+  const user = useAuthStore((state) => state.user)
   return useQuery<StatsResponse>({
-    queryKey: QUERY_KEYS.STATS.BY_RANGE(range),
-    queryFn: async () => {
+    queryKey: [...QUERY_KEYS.STATS.BY_RANGE(range), user?.id],
+    queryFn: async ({ signal }) => {
       const { data } = await apiClient.get<unknown>(API_ENDPOINTS.STATS, {
         params: { range },
+        signal,
       })
       return StatsResponseSchema.parse(data)
     },
     ...QUERY_STRATEGIES.frequent,
+    enabled: !!user && ['admin', 'analyst'].includes(user.role),
+    gcTime: 0,
+    retry: false,
+    placeholderData: undefined,
   })
 }

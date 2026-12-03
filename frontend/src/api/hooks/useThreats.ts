@@ -1,3 +1,4 @@
+import { useAuthStore } from '@/core/auth/auth.store'
 // ===================
 // © AngelaMos | 2026
 // useThreats.ts
@@ -32,6 +33,7 @@ interface ThreatParams {
 }
 
 export function useThreats(params: ThreatParams = {}) {
+  const user = useAuthStore((state) => state.user)
   const queryParams = {
     limit: params.limit ?? PAGINATION.DEFAULT_LIMIT,
     offset: params.offset ?? 0,
@@ -39,27 +41,37 @@ export function useThreats(params: ThreatParams = {}) {
   }
 
   return useQuery<ThreatList>({
-    queryKey: QUERY_KEYS.THREATS.LIST(queryParams),
-    queryFn: async () => {
+    queryKey: [...QUERY_KEYS.THREATS.LIST(queryParams), user?.id],
+    queryFn: async ({ signal }) => {
       const { data } = await apiClient.get<unknown>(API_ENDPOINTS.THREATS.LIST, {
         params: queryParams,
+        signal,
       })
       return ThreatListSchema.parse(data)
     },
     ...QUERY_STRATEGIES.frequent,
+    enabled: !!user && ['admin', 'analyst'].includes(user.role),
+    gcTime: 0,
+    retry: false,
+    placeholderData: undefined,
   })
 }
 
 export function useThreat(id: string | null) {
+  const user = useAuthStore((state) => state.user)
   return useQuery<ThreatEvent>({
-    queryKey: QUERY_KEYS.THREATS.BY_ID(id ?? ''),
-    queryFn: async () => {
+    queryKey: [...QUERY_KEYS.THREATS.BY_ID(id ?? ''), user?.id],
+    queryFn: async ({ signal }) => {
       const { data } = await apiClient.get<unknown>(
-        API_ENDPOINTS.THREATS.BY_ID(id as string)
+        API_ENDPOINTS.THREATS.BY_ID(id as string),
+        { signal },
       )
       return ThreatEventSchema.parse(data)
     },
-    enabled: id !== null,
     ...QUERY_STRATEGIES.standard,
+    enabled: id !== null && !!user && ['admin', 'analyst'].includes(user.role),
+    gcTime: 0,
+    retry: false,
+    placeholderData: undefined,
   })
 }

@@ -65,6 +65,8 @@ services:
       LOG_LEVEL: INFO
       API_KEY: ${API_KEY:-dev-test-key}
       AUTH_TELEMETRY_SECRET: ${AUTH_TELEMETRY_SECRET:-}
+      REGISTRATION_ENABLED: "${REGISTRATION_ENABLED:-false}"
+      REGISTRATION_RATE_LIMIT: "${REGISTRATION_RATE_LIMIT:-5}"
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-aegis}:${POSTGRES_PASSWORD:-devpassword}@postgres:5432/${POSTGRES_DB:-aegis_ai}

@@ -70,19 +70,22 @@ function getPageTitle(pathname: string): string {
   return item?.label ?? 'Dashboard'
 }
 
-function AdminAlertConnection() {
+function WorkspaceAlertConnection() {
   useAlerts()
   return null
 }
 
 export function Shell(): React.ReactElement {
   const role = useAuthStore((state) => state.user?.role)
+  const userId = useAuthStore((state) => state.user?.id)
 
   const visibleNavItems = NAV_ITEMS.filter((item) => {
     if (role === 'admin') return true
     if (item.path === ROUTES.DASHBOARD) return true
 
     return role === 'analyst' && (
+      item.path === ROUTES.THREATS ||
+      item.path === ROUTES.INCIDENTS ||
       item.path === ROUTES.PHISHING ||
       item.path === '/sources'
     )
@@ -95,7 +98,7 @@ export function Shell(): React.ReactElement {
 
   return (
     <div className={styles.shell}>
-      {role === 'admin' && <AdminAlertConnection />}
+      {(role === 'admin' || role === 'analyst') && <WorkspaceAlertConnection />}
       <aside
         className={`${styles.sidebar} ${sidebarOpen ? styles.open : ''} ${sidebarCollapsed ? styles.collapsed : ''}`}
       >
@@ -194,7 +197,7 @@ export function Shell(): React.ReactElement {
         <main className={styles.content}>
           <ErrorBoundary FallbackComponent={ShellErrorFallback}>
             <Suspense fallback={<ShellLoading />}>
-              <Outlet />
+              <Outlet key={userId + ':' + role} />
             </Suspense>
           </ErrorBoundary>
         </main>

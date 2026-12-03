@@ -19,6 +19,7 @@
 // ===================
 
 import { useEffect } from 'react'
+import { useAuthStore } from '@/core/auth/auth.store'
 import { toast } from 'sonner'
 import { create } from 'zustand'
 import { type WebSocketAlert, WebSocketAlertSchema } from '@/api/types'
@@ -48,6 +49,7 @@ let socket: WebSocket | null = null
 let retryTimer: ReturnType<typeof setTimeout> | null = null
 let retryCount = 0
 let subscribers = 0
+let socketOwner: string | null = null
 
 const NOTIFICATION_COOLDOWN_MS = 10000
 let lastNotificationAt = -Infinity
@@ -120,6 +122,9 @@ function scheduleReconnect() {
 }
 
 function connect() {
+  const user = useAuthStore.getState().user
+  if (!user || user.id !== socketOwner || !['admin', 'analyst'].includes(user.role)) return
+
   if (subscribers === 0 || socket !== null) return
 
   updateStatus(
@@ -146,6 +151,7 @@ function connect() {
 
   ws.onmessage = (event) => {
     if (socket !== ws || typeof event.data !== 'string') return
+    if (useAuthStore.getState().user?.id !== socketOwner) return
 
     try {
       const parsed = WebSocketAlertSchema.safeParse(
@@ -224,13 +230,40 @@ function disconnect() {
   }
 
   retryCount = 0
+  lastNotificationAt = -Infinity
+  useAlertStore.setState({ alerts: [] })
+  toast.dismiss()
   updateStatus('disconnected')
 }
 
+useAuthStore.subscribe((state, previous) => {
+  if (
+    state.user?.id !== previous.user?.id ||
+    state.user?.role !== previous.user?.role
+  ) {
+    disconnect()
+    socketOwner = null
+    subscribers = 0
+  }
+})
+
 export function useAlerts() {
   const state = useAlertStore()
+  const user = useAuthStore((auth) => auth.user)
+  const owner = user?.id ?? null
+  const role = user?.role
 
   useEffect(() => {
+    if (!owner || !role || !['admin', 'analyst'].includes(role)) {
+      return
+    }
+
+    if (socketOwner !== owner) {
+      disconnect()
+      socketOwner = owner
+      subscribers = 0
+    }
+
     subscribers += 1
 
     if (subscribers === 1) {
@@ -238,13 +271,25 @@ export function useAlerts() {
     }
 
     return () => {
+      if (socketOwner !== owner) return
+
       subscribers = Math.max(0, subscribers - 1)
 
       if (subscribers === 0) {
         disconnect()
+        socketOwner = null
       }
     }
-  }, [])
+  }, [owner, role])
+
+  if (!owner || socketOwner !== owner) {
+    return {
+      alerts: [],
+      isConnected: false,
+      connectionStatus: 'disconnected' as const,
+      connectionError: null,
+    }
+  }
 
   return state
 }

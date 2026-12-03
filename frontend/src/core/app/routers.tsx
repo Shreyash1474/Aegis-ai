@@ -46,14 +46,6 @@ const routes: RouteObject[] = [
             element: <RoleGuard allowed={['admin']} />,
             children: [
               {
-                path: ROUTES.THREATS,
-                lazy: () => import('@/pages/threats'),
-              },
-              {
-                path: ROUTES.INCIDENTS,
-                lazy: () => import('@/pages/incidents'),
-              },
-              {
                 path: ROUTES.MODELS,
                 lazy: () => import('@/pages/models'),
               },
@@ -70,6 +62,14 @@ const routes: RouteObject[] = [
           {
             element: <RoleGuard allowed={['admin', 'analyst']} />,
             children: [
+              {
+                path: ROUTES.THREATS,
+                lazy: () => import('@/pages/threats'),
+              },
+              {
+                path: ROUTES.INCIDENTS,
+                lazy: () => import('@/pages/incidents'),
+              },
               {
                 path: ROUTES.PHISHING,
                 lazy: () => import('@/pages/phishing'),
