@@ -24,6 +24,7 @@ def admin_context():
     user = SimpleNamespace(
         id=uuid4(),
         role="admin",
+        is_active=True,
     )
 
     request = SimpleNamespace(

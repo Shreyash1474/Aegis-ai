@@ -27,6 +27,63 @@ from datetime import datetime, UTC
 import pytest
 
 from app.models.threat_event import ThreatEvent
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from app.api.auth_deps import require_authenticated_user
+from app.api.deps import get_session
+from app.factory import create_app
+from app.models.user import User
+
+
+@pytest.fixture
+async def authenticated_client(db_engine):
+    factory = async_sessionmaker(
+        db_engine,
+        class_=AsyncSession,
+        expire_on_commit=False,
+    )
+
+    actor = User(
+        id=uuid.uuid4(),
+        username="api-test-admin",
+        password_hash="test-only-unused-hash",
+        role="admin",
+        is_active=True,
+    )
+
+    async with factory() as session:
+        session.add(actor)
+        await session.commit()
+
+    test_app = create_app()
+
+    async def override_get_session():
+        async with factory() as session:
+            yield session
+            await session.commit()
+
+    async def authenticated_user():
+        return actor
+
+    test_app.dependency_overrides[get_session] = override_get_session
+    test_app.dependency_overrides[
+        require_authenticated_user
+    ] = authenticated_user
+
+    test_app.state.session_factory = factory
+
+    transport = ASGITransport(app=test_app)
+
+    try:
+        async with AsyncClient(
+            transport=transport,
+            base_url="http://test",
+            headers={"Origin": "http://test"},
+        ) as client:
+            yield client
+    finally:
+        test_app.dependency_overrides.clear()
+
 
 
 @pytest.mark.asyncio
@@ -44,11 +101,11 @@ async def test_health_returns_200(db_client) -> None:
 
 
 @pytest.mark.asyncio
-async def test_list_threats_empty(db_client) -> None:
+async def test_list_threats_empty(authenticated_client) -> None:
     """
     GET /threats on an empty database returns zero items.
     """
-    response = await db_client.get("/threats")
+    response = await authenticated_client.get("/threats")
 
     assert response.status_code == 200
     data = response.json()
@@ -59,19 +116,19 @@ async def test_list_threats_empty(db_client) -> None:
 
 
 @pytest.mark.asyncio
-async def test_get_threat_not_found(db_client) -> None:
+async def test_get_threat_not_found(authenticated_client) -> None:
     """
     GET /threats/{random_id} returns 404 when the event does not exist.
     """
     fake_id = uuid.uuid4()
-    response = await db_client.get(f"/threats/{fake_id}")
+    response = await authenticated_client.get(f"/threats/{fake_id}")
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Threat event not found"
 
 
 @pytest.mark.asyncio
-async def test_get_threat_by_id(db_session, db_client) -> None:
+async def test_get_threat_by_id(db_session, authenticated_client) -> None:
     """
     Seed a threat event, then fetch it by ID.
     """
@@ -94,7 +151,7 @@ async def test_get_threat_by_id(db_session, db_client) -> None:
     db_session.add(event)
     await db_session.commit()
 
-    response = await db_client.get(f"/threats/{event_id}")
+    response = await authenticated_client.get(f"/threats/{event_id}")
 
     assert response.status_code == 200
     data = response.json()
@@ -107,7 +164,7 @@ async def test_get_threat_by_id(db_session, db_client) -> None:
 
 
 @pytest.mark.asyncio
-async def test_list_threats_severity_filter(db_session, db_client) -> None:
+async def test_list_threats_severity_filter(db_session, authenticated_client) -> None:
     """
     Seed threats with different severities and filter by HIGH.
     """
@@ -130,7 +187,7 @@ async def test_list_threats_severity_filter(db_session, db_client) -> None:
         db_session.add(event)
     await db_session.commit()
 
-    response = await db_client.get("/threats", params={"severity": "HIGH"})
+    response = await authenticated_client.get("/threats", params={"severity": "HIGH"})
 
     assert response.status_code == 200
     data = response.json()
@@ -139,11 +196,11 @@ async def test_list_threats_severity_filter(db_session, db_client) -> None:
 
 
 @pytest.mark.asyncio
-async def test_stats_empty_window(db_client) -> None:
+async def test_stats_empty_window(authenticated_client) -> None:
     """
     GET /stats on an empty database returns zero counts.
     """
-    response = await db_client.get("/stats")
+    response = await authenticated_client.get("/stats")
 
     assert response.status_code == 200
     data = response.json()
@@ -158,11 +215,11 @@ async def test_stats_empty_window(db_client) -> None:
 
 
 @pytest.mark.asyncio
-async def test_model_status(db_client) -> None:
+async def test_model_status(authenticated_client) -> None:
     """
     GET /models/status returns detection mode and active model list.
     """
-    response = await db_client.get("/models/status")
+    response = await authenticated_client.get("/models/status")
 
     assert response.status_code == 200
     data = response.json()
@@ -172,11 +229,11 @@ async def test_model_status(db_client) -> None:
 
 
 @pytest.mark.asyncio
-async def test_retrain_returns_202(db_client) -> None:
+async def test_retrain_returns_202(authenticated_client) -> None:
     """
     POST /models/retrain returns 202 Accepted with a job ID.
     """
-    response = await db_client.post("/models/retrain")
+    response = await authenticated_client.post("/models/retrain")
 
     assert response.status_code == 202
     data = response.json()
@@ -186,7 +243,7 @@ async def test_retrain_returns_202(db_client) -> None:
 
 @pytest.mark.asyncio
 async def test_stats_attack_categories(
-    db_session, db_client
+    db_session, authenticated_client
 ) -> None:
     """Count distinct events per category without duplication."""
 
@@ -218,7 +275,7 @@ async def test_stats_attack_categories(
 
     await db_session.commit()
 
-    response = await db_client.get(
+    response = await authenticated_client.get(
         "/stats", params={"range": "24h"}
     )
 
@@ -241,8 +298,32 @@ async def test_stats_attack_categories(
 
 
 @pytest.mark.asyncio
-async def test_stats_empty_categories(db_client) -> None:
-    response = await db_client.get("/stats")
+async def test_stats_empty_categories(authenticated_client) -> None:
+    response = await authenticated_client.get("/stats")
 
     assert response.status_code == 200
     assert response.json()["attack_categories"] == []
+
+
+@pytest.mark.parametrize(
+    "endpoint",
+    [
+        "/threats",
+        "/stats",
+        "/incidents",
+        "/models/status",
+        "/sources",
+        "/users",
+        "/audit/events",
+    ],
+)
+async def test_protected_endpoint_requires_session(
+    db_client, endpoint
+):
+    response = await db_client.get(endpoint)
+    assert response.status_code == 401
+
+
+async def test_retrain_requires_session(db_client):
+    response = await db_client.post("/models/retrain")
+    assert response.status_code == 401

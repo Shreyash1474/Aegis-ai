@@ -35,6 +35,7 @@ class ModelMetadata(TimestampedModel, table=True):
         "model_type",
         unique=True,
         postgresql_where=text("is_active = TRUE"),
+        sqlite_where=text("is_active = 1"),
     ), )
 
     model_type: str = Field(max_length=30)
