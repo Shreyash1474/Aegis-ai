@@ -44,6 +44,10 @@ import redis.asyncio as aioredis
 from redis.exceptions import RedisError
 
 from app.core.detection.ensemble import (
+    apply_evaluation_policy,
+    protect_signature_score,
+)
+from app.core.detection.ensemble import (
     blend_scores,
     fuse_scores,
     normalize_ae_score,
@@ -327,6 +331,16 @@ class Pipeline:
                             rule_result.threat_score,
                         )
                         detection_mode = "hybrid"
+
+                final_score = apply_evaluation_policy(
+                    final_score,
+                    rule_result.component_scores,
+                )
+
+                final_score = protect_signature_score(
+                    final_score,
+                    rule_result.component_scores,
+                )
 
                 final_score = protect_behavioral_score(
                     final_score,

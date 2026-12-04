@@ -1,0 +1,824 @@
+{
+  "project": "AEGIS-AI",
+  "deployment_approved": false,
+  "candidate_promoted": false,
+  "decision": "Retain existing experimental models with conservative severity controls.",
+  "limitations": [
+    "Previously examined datasets",
+    "Cross-dataset generalization limitations",
+    "Insufficient attack recall",
+    "No independent production validation",
+    "Grouped resplit does not preserve campaign boundaries"
+  ],
+  "reports": {
+    "individual_models.json": {
+      "deployment_approved": false,
+      "threshold_selection": "validation_fpr_at_most_5_percent",
+      "evaluation_scope": "development_and_cross_dataset",
+      "models": {
+        "ae": {
+          "threshold": 0.5323322415351868,
+          "metrics": {
+            "validation": {
+              "accuracy": 0.6711583924349882,
+              "precision": 0.8990267639902676,
+              "recall": 0.3610161211529067,
+              "f1": 0.5151620773788776,
+              "roc_auc": 0.7973409351159345,
+              "average_precision": 0.7938191562536119,
+              "fpr": 0.038021071919377,
+              "fnr": 0.6389838788470933,
+              "confusion_matrix": [
+                [
+                  2100,
+                  83
+                ],
+                [
+                  1308,
+                  739
+                ]
+              ]
+            },
+            "testbed_test": {
+              "accuracy": 0.6756756756756757,
+              "precision": 0.8742985409652076,
+              "recall": 0.3828009828009828,
+              "f1": 0.5324675324675324,
+              "roc_auc": 0.6963285652703884,
+              "average_precision": 0.7327153404074984,
+              "fpr": 0.05130554283096656,
+              "fnr": 0.6171990171990172,
+              "confusion_matrix": [
+                [
+                  2071,
+                  112
+                ],
+                [
+                  1256,
+                  779
+                ]
+              ]
+            },
+            "csic_cross_dataset": {
+              "accuracy": 0.5339777387229057,
+              "precision": 0.5393491124260354,
+              "recall": 0.9816908992999461,
+              "f1": 0.69620011456941,
+              "roc_auc": 0.42060954938335016,
+              "average_precision": 0.5686954277583416,
+              "fpr": 1.0,
+              "fnr": 0.01830910070005385,
+              "confusion_matrix": [
+                [
+                  0,
+                  1557
+                ],
+                [
+                  34,
+                  1823
+                ]
+              ]
+            }
+          },
+          "validation_distributions": {
+            "benign": [
+              0.029888547956943512,
+              0.06423445791006088,
+              0.08293625712394714,
+              0.13132020831108093,
+              0.531055748462677,
+              1.562459316253223,
+              17.214679718017578
+            ],
+            "attack": [
+              0.04355236515402794,
+              0.1464131996035576,
+              0.26180291175842285,
+              1.2019345164299011,
+              1378.4459228515625,
+              1379.439697265625,
+              1381.7083740234375
+            ]
+          }
+        },
+        "rf": {
+          "threshold": 0.09519630670547485,
+          "metrics": {
+            "validation": {
+              "accuracy": 0.9335697399527186,
+              "precision": 0.9603753910323254,
+              "recall": 0.8998534440644846,
+              "f1": 0.9291298865069357,
+              "roc_auc": 0.954291846598074,
+              "average_precision": 0.9534819736483411,
+              "fpr": 0.03481447549244159,
+              "fnr": 0.10014655593551539,
+              "confusion_matrix": [
+                [
+                  2107,
+                  76
+                ],
+                [
+                  205,
+                  1842
+                ]
+              ]
+            },
+            "testbed_test": {
+              "accuracy": 0.9867235656709341,
+              "precision": 0.973218555714969,
+              "recall": 1.0,
+              "f1": 0.9864275327193408,
+              "roc_auc": 0.9976464325067165,
+              "average_precision": 0.9967219950908517,
+              "fpr": 0.02565277141548328,
+              "fnr": 0.0,
+              "confusion_matrix": [
+                [
+                  2127,
+                  56
+                ],
+                [
+                  0,
+                  2035
+                ]
+              ]
+            },
+            "csic_cross_dataset": {
+              "accuracy": 0.538664323374341,
+              "precision": 0.5415194346289752,
+              "recall": 0.9903069466882067,
+              "f1": 0.7001713306681896,
+              "roc_auc": 0.5295775432159868,
+              "average_precision": 0.5691175106515848,
+              "fpr": 1.0,
+              "fnr": 0.009693053311793215,
+              "confusion_matrix": [
+                [
+                  0,
+                  1557
+                ],
+                [
+                  18,
+                  1839
+                ]
+              ]
+            }
+          },
+          "validation_distributions": {
+            "benign": [
+              0.00019630939641501755,
+              0.00019630939641501755,
+              0.00019630939641501755,
+              0.00019630939641501755,
+              0.02046249248087406,
+              0.900700569152832,
+              0.9973844885826111
+            ],
+            "attack": [
+              0.00019630939641501755,
+              0.6273197531700134,
+              0.9973844885826111,
+              0.9973844885826111,
+              0.9973844885826111,
+              0.9973844885826111,
+              0.9973844885826111
+            ]
+          }
+        },
+        "if": {
+          "threshold": 0.09362715482711792,
+          "metrics": {
+            "validation": {
+              "accuracy": 0.614420803782506,
+              "precision": 0.8280757097791798,
+              "recall": 0.2564728871519297,
+              "f1": 0.391644908616188,
+              "roc_auc": 0.8694185271855778,
+              "average_precision": 0.791969014824791,
+              "fpr": 0.04993128721942281,
+              "fnr": 0.7435271128480704,
+              "confusion_matrix": [
+                [
+                  2074,
+                  109
+                ],
+                [
+                  1522,
+                  525
+                ]
+              ]
+            },
+            "testbed_test": {
+              "accuracy": 0.5578473210052157,
+              "precision": 0.7043269230769231,
+              "recall": 0.14398034398034398,
+              "f1": 0.23908608731130152,
+              "roc_auc": 0.8235086625375219,
+              "average_precision": 0.7257158725875595,
+              "fpr": 0.05634448007329363,
+              "fnr": 0.856019656019656,
+              "confusion_matrix": [
+                [
+                  2060,
+                  123
+                ],
+                [
+                  1742,
+                  293
+                ]
+              ]
+            },
+            "csic_cross_dataset": {
+              "accuracy": 0.46660808435852374,
+              "precision": 1.0,
+              "recall": 0.01938610662358643,
+              "f1": 0.03803486529318542,
+              "roc_auc": 0.4736192344818976,
+              "average_precision": 0.5973170094654973,
+              "fpr": 0.0,
+              "fnr": 0.9806138933764136,
+              "confusion_matrix": [
+                [
+                  1557,
+                  0
+                ],
+                [
+                  1821,
+                  36
+                ]
+              ]
+            }
+          },
+          "validation_distributions": {
+            "benign": [
+              -0.048161208629608154,
+              -0.028126150369644165,
+              -0.01743227243423462,
+              0.00990217924118042,
+              0.09359028339385987,
+              0.15091472864151,
+              0.21736347675323486
+            ],
+            "attack": [
+              -0.03807839751243591,
+              0.0509796142578125,
+              0.07589888572692871,
+              0.09471029043197632,
+              0.13035403490066527,
+              0.15108931064605713,
+              0.17484551668167114
+            ]
+          }
+        }
+      }
+    },
+    "reduced_feature_models.json": {
+      "features": [
+        "http_method",
+        "path_depth",
+        "path_entropy",
+        "path_length",
+        "query_string_length",
+        "query_param_count",
+        "has_encoded_chars",
+        "has_double_encoding",
+        "has_attack_pattern",
+        "special_char_ratio",
+        "file_extension"
+      ],
+      "deployment_approved": false,
+      "models": {
+        "random_forest": {
+          "threshold": 0.7273740163564129,
+          "metrics": {
+            "validation": {
+              "accuracy": 0.74822695035461,
+              "precision": 0.9929718875502008,
+              "recall": 0.48314606741573035,
+              "f1": 0.650016431153467,
+              "roc_auc": 0.8490572329013041,
+              "average_precision": 0.8697748500587092,
+              "fpr": 0.00320659642693541,
+              "fnr": 0.5168539325842697
+            },
+            "testbed_test": {
+              "accuracy": 0.7064959696538644,
+              "precision": 0.990159901599016,
+              "recall": 0.3955773955773956,
+              "f1": 0.5653089887640449,
+              "roc_auc": 0.9413987468499608,
+              "average_precision": 0.9114591851444888,
+              "fpr": 0.0036646816307833257,
+              "fnr": 0.6044226044226044
+            },
+            "csic_cross_dataset": {
+              "accuracy": 0.5398359695371998,
+              "precision": 0.5434650455927051,
+              "recall": 0.962843295638126,
+              "f1": 0.6947736545560521,
+              "roc_auc": 0.49277223192357616,
+              "average_precision": 0.5241206357932346,
+              "fpr": 0.9646756583172769,
+              "fnr": 0.03715670436187399
+            }
+          }
+        },
+        "autoencoder": {
+          "threshold": 0.02088082581758499,
+          "metrics": {
+            "validation": {
+              "accuracy": 0.7969267139479905,
+              "precision": 0.9298118668596237,
+              "recall": 0.6277479237909135,
+              "f1": 0.7494896471274424,
+              "roc_auc": 0.8299704985967644,
+              "average_precision": 0.8615227555013253,
+              "fpr": 0.04443426477324782,
+              "fnr": 0.37225207620908646
+            },
+            "testbed_test": {
+              "accuracy": 0.6906116642958748,
+              "precision": 0.9138321995464853,
+              "recall": 0.3960687960687961,
+              "f1": 0.5526225574220089,
+              "roc_auc": 0.7924339406245041,
+              "average_precision": 0.8101680538290541,
+              "fpr": 0.03481447549244159,
+              "fnr": 0.6039312039312039
+            },
+            "csic_cross_dataset": {
+              "accuracy": 0.5398359695371998,
+              "precision": 0.5420588235294118,
+              "recall": 0.9924609585352719,
+              "f1": 0.7011603576184136,
+              "roc_auc": 0.3742609418648527,
+              "average_precision": 0.5088382320039615,
+              "fpr": 1.0,
+              "fnr": 0.007539041464728056
+            }
+          }
+        },
+        "isolation_forest": {
+          "threshold": 0.10832317537017655,
+          "metrics": {
+            "validation": {
+              "accuracy": 0.633096926713948,
+              "precision": 0.8481012658227848,
+              "recall": 0.29457743038593065,
+              "f1": 0.4372733865119652,
+              "roc_auc": 0.7699924428249467,
+              "average_precision": 0.7364742993746555,
+              "fpr": 0.049473202015574896,
+              "fnr": 0.7054225696140694
+            },
+            "testbed_test": {
+              "accuracy": 0.6287339971550497,
+              "precision": 0.8423357664233576,
+              "recall": 0.2835380835380835,
+              "f1": 0.42426470588235293,
+              "roc_auc": 0.74047019576108,
+              "average_precision": 0.719446530224525,
+              "fpr": 0.049473202015574896,
+              "fnr": 0.7164619164619165
+            },
+            "csic_cross_dataset": {
+              "accuracy": 0.5149384885764499,
+              "precision": 0.9902439024390244,
+              "recall": 0.10931610123855681,
+              "f1": 0.19689621726479145,
+              "roc_auc": 0.5094748160806599,
+              "average_precision": 0.6033053683675593,
+              "fpr": 0.0012845215157353885,
+              "fnr": 0.8906838987614432
+            }
+          }
+        }
+      },
+      "duration_seconds": 9.844761397002003
+    },
+    "multi_engine_results.json": {
+      "thresholds": {
+        "random_forest": 0.7273740163564129,
+        "autoencoder": 0.02088082581758499,
+        "isolation_forest": 0.10832317537017655
+      },
+      "selected_strategy": "autoencoder",
+      "quality_gates": {
+        "test": {
+          "accuracy": false,
+          "precision": true,
+          "recall": false,
+          "f1": false,
+          "fpr": true
+        },
+        "cross": {
+          "accuracy": false,
+          "precision": false,
+          "recall": true,
+          "f1": false,
+          "fpr": false
+        }
+      },
+      "deployment_approved": false,
+      "results": {
+        "validation": {
+          "random_forest": {
+            "accuracy": 0.74822695035461,
+            "precision": 0.9929718875502008,
+            "recall": 0.48314606741573035,
+            "f1": 0.650016431153467,
+            "fpr": 0.00320659642693541,
+            "fnr": 0.5168539325842697
+          },
+          "autoencoder": {
+            "accuracy": 0.7969267139479905,
+            "precision": 0.9298118668596237,
+            "recall": 0.6277479237909135,
+            "f1": 0.7494896471274424,
+            "fpr": 0.04443426477324782,
+            "fnr": 0.37225207620908646
+          },
+          "isolation_forest": {
+            "accuracy": 0.633096926713948,
+            "precision": 0.8481012658227848,
+            "recall": 0.29457743038593065,
+            "f1": 0.4372733865119652,
+            "fpr": 0.049473202015574896,
+            "fnr": 0.7054225696140694
+          },
+          "any_model": {
+            "accuracy": 0.8219858156028369,
+            "precision": 0.8819362455726092,
+            "recall": 0.7298485588666341,
+            "f1": 0.7987169206094628,
+            "fpr": 0.09161704076958314,
+            "fnr": 0.2701514411333659
+          },
+          "two_model_agreement": {
+            "accuracy": 0.7451536643026004,
+            "precision": 0.9879154078549849,
+            "recall": 0.47923790913532,
+            "f1": 0.6453947368421052,
+            "fpr": 0.005497022446174988,
+            "fnr": 0.5207620908646801
+          },
+          "rf_or_anomaly_agreement": {
+            "accuracy": 0.7470449172576832,
+            "precision": 0.988011988011988,
+            "recall": 0.48314606741573035,
+            "f1": 0.6489501312335958,
+            "fpr": 0.005497022446174988,
+            "fnr": 0.5168539325842697
+          },
+          "rf_with_anomaly_confirmation": {
+            "accuracy": 0.7463356973995272,
+            "precision": 0.992914979757085,
+            "recall": 0.47923790913532,
+            "f1": 0.6464579901153212,
+            "fpr": 0.00320659642693541,
+            "fnr": 0.5207620908646801
+          },
+          "all_models_agree": {
+            "accuracy": 0.6111111111111112,
+            "precision": 1.0,
+            "recall": 0.19638495359062041,
+            "f1": 0.3282972641894651,
+            "fpr": 0.0,
+            "fnr": 0.8036150464093795
+          }
+        },
+        "test": {
+          "random_forest": {
+            "accuracy": 0.7064959696538644,
+            "precision": 0.990159901599016,
+            "recall": 0.3955773955773956,
+            "f1": 0.5653089887640449,
+            "fpr": 0.0036646816307833257,
+            "fnr": 0.6044226044226044
+          },
+          "autoencoder": {
+            "accuracy": 0.6906116642958748,
+            "precision": 0.9138321995464853,
+            "recall": 0.3960687960687961,
+            "f1": 0.5526225574220089,
+            "fpr": 0.03481447549244159,
+            "fnr": 0.6039312039312039
+          },
+          "isolation_forest": {
+            "accuracy": 0.6287339971550497,
+            "precision": 0.8423357664233576,
+            "recall": 0.2835380835380835,
+            "f1": 0.42426470588235293,
+            "fpr": 0.049473202015574896,
+            "fnr": 0.7164619164619165
+          },
+          "any_model": {
+            "accuracy": 0.6671408250355618,
+            "precision": 0.8196555217831814,
+            "recall": 0.39754299754299754,
+            "f1": 0.5354070152217075,
+            "fpr": 0.081539166284929,
+            "fnr": 0.6024570024570025
+          },
+          "two_model_agreement": {
+            "accuracy": 0.7043622569938359,
+            "precision": 0.9828431372549019,
+            "recall": 0.3941031941031941,
+            "f1": 0.5626096106629253,
+            "fpr": 0.00641319285387082,
+            "fnr": 0.605896805896806
+          },
+          "rf_or_anomaly_agreement": {
+            "accuracy": 0.7050734945471787,
+            "precision": 0.9829059829059829,
+            "recall": 0.3955773955773956,
+            "f1": 0.5641205325858444,
+            "fpr": 0.00641319285387082,
+            "fnr": 0.6044226044226044
+          },
+          "rf_with_anomaly_confirmation": {
+            "accuracy": 0.7057847321005216,
+            "precision": 0.9901234567901235,
+            "recall": 0.3941031941031941,
+            "f1": 0.5637961335676626,
+            "fpr": 0.0036646816307833257,
+            "fnr": 0.605896805896806
+          },
+          "all_models_agree": {
+            "accuracy": 0.6543385490753911,
+            "precision": 1.0,
+            "recall": 0.2835380835380835,
+            "f1": 0.44180704441041346,
+            "fpr": 0.0,
+            "fnr": 0.7164619164619165
+          }
+        },
+        "cross": {
+          "random_forest": {
+            "accuracy": 0.5398359695371998,
+            "precision": 0.5434650455927051,
+            "recall": 0.962843295638126,
+            "f1": 0.6947736545560521,
+            "fpr": 0.9646756583172769,
+            "fnr": 0.03715670436187399
+          },
+          "autoencoder": {
+            "accuracy": 0.5398359695371998,
+            "precision": 0.5420588235294118,
+            "recall": 0.9924609585352719,
+            "f1": 0.7011603576184136,
+            "fpr": 1.0,
+            "fnr": 0.007539041464728056
+          },
+          "isolation_forest": {
+            "accuracy": 0.5149384885764499,
+            "precision": 0.9902439024390244,
+            "recall": 0.10931610123855681,
+            "f1": 0.19689621726479145,
+            "fpr": 0.0012845215157353885,
+            "fnr": 0.8906838987614432
+          },
+          "any_model": {
+            "accuracy": 0.5407147041593439,
+            "precision": 0.5424625330590656,
+            "recall": 0.9940764674205708,
+            "f1": 0.7019011406844107,
+            "fpr": 1.0,
+            "fnr": 0.0059235325794291865
+          },
+          "two_model_agreement": {
+            "accuracy": 0.5430579964850615,
+            "precision": 0.5449863677673432,
+            "recall": 0.9687668282175552,
+            "f1": 0.6975571927103529,
+            "fpr": 0.9646756583172769,
+            "fnr": 0.031233171782444804
+          },
+          "rf_or_anomaly_agreement": {
+            "accuracy": 0.5433509080257762,
+            "precision": 0.5451241671714112,
+            "recall": 0.9693053311793215,
+            "f1": 0.6978096530335336,
+            "fpr": 0.9646756583172769,
+            "fnr": 0.030694668820678513
+          },
+          "rf_with_anomaly_confirmation": {
+            "accuracy": 0.539543057996485,
+            "precision": 0.5433262389784129,
+            "recall": 0.9623047926763597,
+            "f1": 0.6945200155460551,
+            "fpr": 0.9646756583172769,
+            "fnr": 0.03769520732364028
+          },
+          "all_models_agree": {
+            "accuracy": 0.510837727006444,
+            "precision": 0.9895287958115183,
+            "recall": 0.10177705977382875,
+            "f1": 0.1845703125,
+            "fpr": 0.0012845215157353885,
+            "fnr": 0.8982229402261712
+          }
+        }
+      }
+    },
+    "multi_dataset_results.json": {
+      "features": [
+        "http_method",
+        "path_depth",
+        "path_entropy",
+        "path_length",
+        "query_string_length",
+        "query_param_count",
+        "has_encoded_chars",
+        "has_double_encoding",
+        "has_attack_pattern",
+        "special_char_ratio",
+        "file_extension"
+      ],
+      "selected_model": "random_forest",
+      "quality_gates": {
+        "testbed": {
+          "accuracy": false,
+          "precision": false,
+          "recall": true,
+          "f1": false,
+          "roc_auc": false,
+          "fpr": false
+        },
+        "csic": {
+          "accuracy": false,
+          "precision": true,
+          "recall": false,
+          "f1": false,
+          "roc_auc": false,
+          "fpr": false
+        }
+      },
+      "deployment_approved": false,
+      "evaluation_scope": "multi_dataset_development",
+      "models": {
+        "random_forest": {
+          "threshold": 0.7140699226385154,
+          "metrics": {
+            "validation": {
+              "accuracy": 0.9506353861192571,
+              "precision": 0.9994764397905759,
+              "recall": 0.9502239920358387,
+              "f1": 0.974228119418219,
+              "roc_auc": 0.9851748214117552,
+              "average_precision": 0.9997126309710587,
+              "fpr": 0.02702702702702703
+            },
+            "testbed": {
+              "accuracy": 0.5317686107159791,
+              "precision": 0.5074812967581047,
+              "recall": 1.0,
+              "f1": 0.6732837055417701,
+              "roc_auc": 0.5648762325812257,
+              "average_precision": 0.6935575457333529,
+              "fpr": 0.9047182775996335
+            },
+            "csic": {
+              "accuracy": 0.739601640304628,
+              "precision": 0.8757763975155279,
+              "recall": 0.6074313408723748,
+              "f1": 0.717329093799682,
+              "roc_auc": 0.8048959153668409,
+              "average_precision": 0.8537696228564083,
+              "fpr": 0.10276172125883108
+            },
+            "combined_test": {
+              "accuracy": 0.6247379454926625,
+              "precision": 0.5970177425443564,
+              "recall": 0.8126927029804728,
+              "f1": 0.6883569096844396,
+              "roc_auc": 0.6726077693994537,
+              "average_precision": 0.7360683357300197,
+              "fpr": 0.570855614973262
+            }
+          }
+        },
+        "extra_trees": {
+          "threshold": 0.7673584756705754,
+          "metrics": {
+            "validation": {
+              "accuracy": 0.7976539589442815,
+              "precision": 0.9993738259236068,
+              "recall": 0.794425087108014,
+              "f1": 0.8851913477537438,
+              "roc_auc": 0.977735326167382,
+              "average_precision": 0.9995565525944818,
+              "fpr": 0.02702702702702703
+            },
+            "testbed": {
+              "accuracy": 0.5512091038406828,
+              "precision": 0.5394006659267481,
+              "recall": 0.4776412776412776,
+              "f1": 0.506645817044566,
+              "roc_auc": 0.5324116103777121,
+              "average_precision": 0.7006983378896491,
+              "fpr": 0.38021071919377003
+            },
+            "csic": {
+              "accuracy": 0.7308142940831869,
+              "precision": 0.8770096463022508,
+              "recall": 0.5875067312870221,
+              "f1": 0.7036439858110287,
+              "roc_auc": 0.7816060945945993,
+              "average_precision": 0.8049930747010232,
+              "fpr": 0.09826589595375723
+            },
+            "combined_test": {
+              "accuracy": 0.6315513626834381,
+              "precision": 0.6772816808929744,
+              "recall": 0.5300616649537513,
+              "f1": 0.5946958777745748,
+              "roc_auc": 0.6758692931063858,
+              "average_precision": 0.7465397337929764,
+              "fpr": 0.26283422459893047
+            }
+          }
+        }
+      }
+    },
+    "grouped_multi_dataset_results.json": {
+      "features": [
+        "http_method",
+        "path_depth",
+        "path_entropy",
+        "path_length",
+        "query_string_length",
+        "query_param_count",
+        "has_encoded_chars",
+        "has_double_encoding",
+        "has_attack_pattern",
+        "special_char_ratio",
+        "file_extension"
+      ],
+      "threshold": 0.9716647270588512,
+      "evaluation_scope": "exploratory_grouped_resplit",
+      "deployment_approved": false,
+      "results": {
+        "validation": {
+          "combined": {
+            "accuracy": 0.7813765182186235,
+            "precision": 1.0,
+            "recall": 0.5692798541476755,
+            "f1": 0.7255300609933197,
+            "roc_auc": 0.8169222968914517,
+            "average_precision": 0.8593904982413771,
+            "fpr": 0.0
+          },
+          "testbed": {
+            "accuracy": 0.8746640605912533,
+            "precision": 1.0,
+            "recall": 0.731694560669456,
+            "f1": 0.8450619148293567,
+            "roc_auc": 0.8821945999973141,
+            "average_precision": 0.8992823265983066,
+            "fpr": 0.0
+          },
+          "csic": {
+            "accuracy": 0.6974956063268892,
+            "precision": 1.0,
+            "recall": 0.4438610662358643,
+            "f1": 0.6148251748251748,
+            "roc_auc": 0.8070174056296906,
+            "average_precision": 0.8749553358280834,
+            "fpr": 0.0
+          }
+        },
+        "test": {
+          "combined": {
+            "accuracy": 0.7641411220358589,
+            "precision": 1.0,
+            "recall": 0.5352176886254844,
+            "f1": 0.697253155159614,
+            "roc_auc": 0.8470129518198384,
+            "average_precision": 0.8870723043672568,
+            "fpr": 0.0
+          },
+          "testbed": {
+            "accuracy": 0.8050806057645334,
+            "precision": 1.0,
+            "recall": 0.5826359832635983,
+            "f1": 0.7362855254461335,
+            "roc_auc": 0.8323623724347936,
+            "average_precision": 0.8512972686493543,
+            "fpr": 0.0
+          },
+          "csic": {
+            "accuracy": 0.7273126785321907,
+            "precision": 1.0,
+            "recall": 0.4985858585858586,
+            "f1": 0.6654084658937719,
+            "roc_auc": 0.8623312119265876,
+            "average_precision": 0.9106651033763188,
+            "fpr": 0.0
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,395 @@
+{
+  "deployment_approved": false,
+  "reason": "Insufficient cross-dataset generalization and excessive false positives",
+  "experiments": {
+    "testbed_preparation": {
+      "source": "Web Attack Detector testbed",
+      "input_rows": 21136,
+      "skipped_rows": 0,
+      "unparsed_headers": 0,
+      "training_overlap_removed": 9360,
+      "features": 35,
+      "partitions": {
+        "train": {
+          "samples": 4297,
+          "benign": 446,
+          "attack": 3851,
+          "groups": 15
+        },
+        "val": {
+          "samples": 3840,
+          "benign": 2460,
+          "attack": 1380,
+          "groups": 7
+        },
+        "test": {
+          "samples": 2977,
+          "benign": 899,
+          "attack": 2078,
+          "groups": 13
+        }
+      }
+    },
+    "testbed_training": {
+      "seed": 42,
+      "training_samples": 4297,
+      "normal_training_samples": 446,
+      "features": 35,
+      "timings": {
+        "autoencoder_seconds": 17.13065968400042,
+        "random_forest_seconds": 2.9333333229988057,
+        "isolation_forest_seconds": 34.26181881299999
+      },
+      "total_training_export_seconds": 54.32581181999922,
+      "candidate_hashes": {
+        "threshold.json": "f1b363bb30136cef8c10b6c7efd888cc5477c68a6e1edc91e6e989c6ba9dc557",
+        "ae.onnx.data": "b81ac8765f2557c973602e2e3a42b715d92f2291095b1693db9d10b646ac85f3",
+        "scaler.json": "c8a5d6c1854be229298a1dcb74f2959d4a9d93604c11e4af352be1ab1370c823",
+        "ae.onnx": "a0cc80cb2edd9c02d1efd01ef06f07bc0aa72619518f4274e8923ba7d1143cbf",
+        "if.onnx": "8f07002837ff1bcd228c060a5bdf8cd36f9305e8e1a59caef9e7b70a685d602f",
+        "rf.onnx": "09c1f7e1be95594489a3cc00a3bbea4b053990f66e52c95fe02a58d104a2920b"
+      },
+      "live_models_unchanged": true
+    },
+    "testbed_results": {
+      "selected": {
+        "weights": [
+          0.1,
+          0.2,
+          0.7
+        ],
+        "threshold": 0.575175349887439,
+        "validation": {
+          "accuracy": 0.89921875,
+          "precision": 0.9147869674185464,
+          "recall": 0.7934782608695652,
+          "f1": 0.8498253783469151,
+          "roc_auc": 0.9659137504418522,
+          "average_precision": 0.9276835232178382,
+          "false_positive_rate": 0.041463414634146344,
+          "confusion_matrix": [
+            [
+              2358,
+              102
+            ],
+            [
+              285,
+              1095
+            ]
+          ]
+        }
+      },
+      "test": {
+        "accuracy": 0.5525697010413168,
+        "precision": 0.6630244755244755,
+        "recall": 0.7300288739172281,
+        "f1": 0.6949152542372882,
+        "roc_auc": 0.4741331133619754,
+        "average_precision": 0.7512159203102199,
+        "false_positive_rate": 0.8576195773081201,
+        "confusion_matrix": [
+          [
+            128,
+            771
+          ],
+          [
+            561,
+            1517
+          ]
+        ]
+      },
+      "individual_models_at_0.5": {
+        "autoencoder": {
+          "accuracy": 0.43903258313738663,
+          "precision": 1.0,
+          "recall": 0.19634263715110684,
+          "f1": 0.32823813354786807,
+          "roc_auc": 0.4458196520355736,
+          "average_precision": 0.7210651156139507,
+          "false_positive_rate": 0.0,
+          "confusion_matrix": [
+            [
+              899,
+              0
+            ],
+            [
+              1670,
+              408
+            ]
+          ]
+        },
+        "random_forest": {
+          "accuracy": 0.6429291232784683,
+          "precision": 0.6939243408482996,
+          "recall": 0.8739172281039461,
+          "f1": 0.7735889243876465,
+          "roc_auc": 0.47693111049492487,
+          "average_precision": 0.686695789088867,
+          "false_positive_rate": 0.8909899888765295,
+          "confusion_matrix": [
+            [
+              98,
+              801
+            ],
+            [
+              262,
+              1816
+            ]
+          ]
+        },
+        "isolation_forest": {
+          "accuracy": 0.6902922405105811,
+          "precision": 0.6956668923493569,
+          "recall": 0.9889316650625601,
+          "f1": 0.8167726550079492,
+          "roc_auc": 0.4499944329117691,
+          "average_precision": 0.7402208208109282,
+          "false_positive_rate": 1.0,
+          "confusion_matrix": [
+            [
+              0,
+              899
+            ],
+            [
+              23,
+              2055
+            ]
+          ]
+        }
+      },
+      "acceptance_checks": {
+        "accuracy": false,
+        "precision": false,
+        "recall": false,
+        "f1": false,
+        "roc_auc": false,
+        "false_positive_rate": false
+      },
+      "benchmark_gate_passed": false,
+      "deployment_approved": false
+    },
+    "testbed_session_preparation": {
+      "source": "Web Attack Detector testbed",
+      "input_rows": 21136,
+      "skipped_rows": 0,
+      "unparsed_headers": 0,
+      "training_overlap_removed": 0,
+      "features": 35,
+      "partitions": {
+        "train": {
+          "samples": 12688,
+          "benign": 6542,
+          "attack": 6146,
+          "groups": 655
+        },
+        "val": {
+          "samples": 4230,
+          "benign": 2183,
+          "attack": 2047,
+          "groups": 213
+        },
+        "test": {
+          "samples": 4218,
+          "benign": 2183,
+          "attack": 2035,
+          "groups": 213
+        }
+      }
+    },
+    "testbed_session_training": {
+      "seed": 42,
+      "training_samples": 12688,
+      "normal_training_samples": 6542,
+      "features": 35,
+      "timings": {
+        "autoencoder_seconds": 14.918639210001857,
+        "random_forest_seconds": 4.516888957998162,
+        "isolation_forest_seconds": 32.62351977399885
+      },
+      "total_training_export_seconds": 52.05904794199887,
+      "candidate_hashes": {
+        "threshold.json": "ac2c335f357bc29472a00f5b07bd4614bb0ae406b2a0d83a73a414a083e7c102",
+        "ae.onnx.data": "a5babf5baa1d89dfb681a12b1e5be120e144145f5f2ff6f53ee2ae8c85597fe5",
+        "scaler.json": "ddd58094ea06a681713ebb0a4439c919b3376f0301cf88c8c0faed8c1eb7bca1",
+        "ae.onnx": "82451c96b2d38e4dc50f8f2619d293807987d4ca354def3fe93e3788f05bf9a5",
+        "if.onnx": "58cdb9563431ad2c773dbf8cf59dbbe2235b387cc688a9bc662274fde61ab0ee",
+        "rf.onnx": "6e764d7ea3fe8582ea064bc6eb5e7f09f216deea75f4a5f82b5adda286cb6d0c"
+      },
+      "live_models_unchanged": true
+    },
+    "testbed_session_results": {
+      "selected": {
+        "weights": [
+          0.8,
+          0.1,
+          0.1
+        ],
+        "threshold": 0.06558478313243807,
+        "validation": {
+          "accuracy": 0.9423167848699764,
+          "precision": 0.9717425431711146,
+          "recall": 0.907181240840254,
+          "f1": 0.9383527033855482,
+          "roc_auc": 0.9685247127680454,
+          "average_precision": 0.9613757814243974,
+          "false_positive_rate": 0.024736601007787448,
+          "confusion_matrix": [
+            [
+              2129,
+              54
+            ],
+            [
+              190,
+              1857
+            ]
+          ]
+        }
+      },
+      "test": {
+        "accuracy": 0.9874348032242769,
+        "precision": 0.9746168582375478,
+        "recall": 1.0,
+        "f1": 0.9871452825612418,
+        "roc_auc": 0.9886560320367009,
+        "average_precision": 0.9757571267658203,
+        "false_positive_rate": 0.024278515803939534,
+        "confusion_matrix": [
+          [
+            2130,
+            53
+          ],
+          [
+            0,
+            2035
+          ]
+        ]
+      },
+      "individual_models_at_0.5": {
+        "autoencoder": {
+          "accuracy": 0.5737316263632053,
+          "precision": 0.9575289575289575,
+          "recall": 0.12186732186732187,
+          "f1": 0.21621621621621623,
+          "roc_auc": 0.6962984014289557,
+          "average_precision": 0.7316508792032903,
+          "false_positive_rate": 0.005038937242327073,
+          "confusion_matrix": [
+            [
+              2172,
+              11
+            ],
+            [
+              1787,
+              248
+            ]
+          ]
+        },
+        "random_forest": {
+          "accuracy": 0.9525841631104789,
+          "precision": 0.9898558462359851,
+          "recall": 0.9110565110565111,
+          "f1": 0.9488229273285568,
+          "roc_auc": 0.9976464325067165,
+          "average_precision": 0.9967219950908517,
+          "false_positive_rate": 0.008703618873110398,
+          "confusion_matrix": [
+            [
+              2164,
+              19
+            ],
+            [
+              181,
+              1854
+            ]
+          ]
+        },
+        "isolation_forest": {
+          "accuracy": 0.7614983404457089,
+          "precision": 0.7045725646123261,
+          "recall": 0.8707616707616708,
+          "f1": 0.7789010989010989,
+          "roc_auc": 0.8235086625375219,
+          "average_precision": 0.7257158725875595,
+          "false_positive_rate": 0.34035730645900136,
+          "confusion_matrix": [
+            [
+              1440,
+              743
+            ],
+            [
+              263,
+              1772
+            ]
+          ]
+        }
+      },
+      "acceptance_checks": {
+        "accuracy": true,
+        "precision": true,
+        "recall": true,
+        "f1": true,
+        "roc_auc": true,
+        "false_positive_rate": true
+      },
+      "benchmark_gate_passed": true,
+      "deployment_approved": false,
+      "evaluation_scope": "Development experiment with session/campaign grouping; exact feature overlap possible; not independent validation"
+    },
+    "testbed_verification": {
+      "weights": [
+        0.8,
+        0.1,
+        0.1
+      ],
+      "threshold": 0.06558478313243807,
+      "strict_testbed": {
+        "samples": 1126,
+        "class_counts": [
+          66,
+          1060
+        ],
+        "accuracy": 0.9822380106571936,
+        "precision": 0.9814814814814815,
+        "recall": 1.0,
+        "f1": 0.9906542056074766,
+        "roc_auc": 0.7279874213836478,
+        "false_positive_rate": 0.30303030303030304,
+        "confusion_matrix": [
+          [
+            46,
+            20
+          ],
+          [
+            0,
+            1060
+          ]
+        ]
+      },
+      "cross_dataset": {
+        "samples": 3414,
+        "class_counts": [
+          1557,
+          1857
+        ],
+        "accuracy": 0.5433509080257762,
+        "precision": 0.5436694021101993,
+        "recall": 0.9989229940764675,
+        "f1": 0.7041184285443158,
+        "roc_auc": 0.5247573018684357,
+        "false_positive_rate": 1.0,
+        "confusion_matrix": [
+          [
+            0,
+            1557
+          ],
+          [
+            2,
+            1855
+          ]
+        ]
+      },
+      "deployment_approved": false,
+      "evaluation_scope": "Additional development checks using previously examined datasets"
+    }
+  }
+}

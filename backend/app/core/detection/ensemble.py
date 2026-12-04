@@ -85,3 +85,46 @@ def classify_severity(score: float) -> str:
     if score >= 0.5:
         return "MEDIUM"
     return "LOW"
+
+
+PROTECTED_SIGNATURE_RULES = frozenset({
+    "LOG4SHELL",
+    "COMMAND_INJECTION",
+    "SQL_INJECTION",
+    "XXE_INJECTION",
+    "XSS",
+    "FILE_INCLUSION",
+    "SSRF",
+})
+
+
+def protect_signature_score(
+    final_score: float,
+    component_scores: dict[str, float],
+) -> float:
+    """Prevent ML fusion from suppressing selected signatures."""
+    floor = max(
+        (
+            score
+            for name, score in component_scores.items()
+            if name in PROTECTED_SIGNATURE_RULES
+            and 0.0 <= score <= 1.0
+        ),
+        default=0.0,
+    )
+    return max(final_score, floor)
+
+
+def apply_evaluation_policy(
+    final_score: float,
+    component_scores: dict[str, float],
+) -> float:
+    """Limit escalation from unvalidated ML evidence.
+
+    ML component scores remain available for investigation.
+    Actionable severity requires supporting security evidence.
+    """
+    if not component_scores:
+        return min(final_score, 0.49)
+
+    return min(final_score, 0.69)
