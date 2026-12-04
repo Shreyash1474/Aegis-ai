@@ -27,9 +27,9 @@ RUN apt-get update && \
     libpq-dev && \
     rm -rf /var/lib/apt/lists/*
 
-COPY backend/pyproject.toml ./
-RUN uv pip compile pyproject.toml --extra ml -o requirements.txt && \
-    uv pip install --target /app/deps -r requirements.txt
+COPY backend/pyproject.toml backend/uv.lock ./
+ENV UV_PROJECT_ENVIRONMENT=/app/venv
+RUN uv sync --locked --no-dev --extra ml --no-install-project
 
 FROM python:3.14-slim
 
@@ -42,16 +42,15 @@ RUN apt-get update && \
     rm -rf /var/lib/apt/lists/* && \
     useradd -m -u 1000 appuser
 
-COPY --from=builder /app/deps /home/appuser/.local/lib/python3.14/site-packages
-ENV PYTHONPATH=/home/appuser/.local/lib/python3.14/site-packages:$PYTHONPATH \
-    PATH=/home/appuser/.local/lib/python3.14/site-packages/bin:$PATH
+COPY --from=builder /app/venv /app/venv
+ENV PATH="/app/venv/bin:$PATH"
 
 COPY backend/ .
 COPY infra/docker/entrypoint.sh /app/entrypoint.sh
 
 RUN mkdir -p /app/data/models && \
     chmod +x /app/entrypoint.sh && \
-    chown -R appuser:appuser /app
+    chown appuser:appuser /app /app/data /app/data/models
 USER appuser
 
 EXPOSE 8000

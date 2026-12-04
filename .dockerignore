@@ -29,3 +29,13 @@ backend/*.egg-info/
 
 # Local GeoIP database
 data/geoip/
+
+# Local build and training artifacts
+frontend/node_modules/
+frontend/dist/
+backend/mlruns/
+backend/mlartifacts/
+backend/mlflow.db*
+backend/data/models/
+backend/data/datasets/
+backend/data/evaluation/

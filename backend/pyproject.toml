@@ -57,7 +57,7 @@ dev = [
 ]
 
 ml = [
-    "torch>=2.13.0",
+    "torch==2.15.0+cpu",
     "scikit-learn>=1.8.0",
     "onnxruntime>=1.24.1",
     "skl2onnx>=1.20.0",
@@ -246,3 +246,18 @@ testpaths = ["tests"]
 python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
+
+
+# CPU-only PyTorch for Linux x86-64 deployment
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv]
+environments = [
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+]

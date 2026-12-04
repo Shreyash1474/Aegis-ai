@@ -31,6 +31,7 @@ import re
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import numpy as np
 
@@ -174,6 +175,16 @@ def csic_to_parsed_entry(req: CSICRequest) -> ParsedLogEntry:
     """
     ua = req.headers.get("User-Agent", _DEFAULT_UA)
 
+    request_path = req.path
+
+    if request_path.lower().startswith(("http://", "https://")):
+        try:
+            parsed = urlsplit(request_path)
+            if parsed.netloc and not parsed.fragment:
+                request_path = parsed.path or "/"
+        except ValueError:
+            pass
+
     query = req.query_string
     if req.body:
         query = (f"{query}&{req.body}" if query else req.body)
@@ -182,7 +193,7 @@ def csic_to_parsed_entry(req: CSICRequest) -> ParsedLogEntry:
         ip=_DEFAULT_IP,
         timestamp=_synthetic_timestamp(),
         method=req.method,
-        path=req.path,
+        path=request_path,
         query_string=query,
         status_code=200,
         response_size=0,

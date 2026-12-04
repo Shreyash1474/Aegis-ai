@@ -77,3 +77,5 @@ mlartifacts/
 
 # Local GeoIP database
 /data/geoip/
+backend/data/datasets/
+backend/data/evaluation/
