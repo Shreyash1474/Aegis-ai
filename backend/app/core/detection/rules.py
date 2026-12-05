@@ -32,6 +32,7 @@ Connects to:
 """
 
 import re
+from urllib.parse import unquote
 from dataclasses import dataclass, field
 from typing import NamedTuple
 
@@ -131,8 +132,13 @@ class RuleEngine:
         if entry.query_string:
             uri = f"{entry.path}?{entry.query_string}"
 
+        decoded_uri = unquote(uri)
+
         for rule in _PATTERN_RULES:
-            if rule.pattern.search(uri):
+            if (
+                rule.pattern.search(uri)
+                or rule.pattern.search(decoded_uri)
+            ):
                 matched.append((rule.name, rule.score))
 
         if DOUBLE_ENCODED.search(uri):

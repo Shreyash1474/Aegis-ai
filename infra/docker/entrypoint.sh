@@ -18,12 +18,12 @@ MODEL_DIR="${MODEL_DIR:-data/models}"
 NGINX_LOG_PATH="${NGINX_LOG_PATH:-/var/log/nginx/access.log}"
 
 for f in /var/log/nginx/access.log /var/log/nginx/error.log; do
-    if [ -L "$f" ]; then
+    if [ -L "$f" ] && [ -w "$(dirname "$f")" ]; then
         rm -f "$f"
     fi
 done
 
-REQUIRED_FILES="ae.onnx rf.onnx if.onnx scaler.json threshold.json"
+REQUIRED_FILES="ae.onnx ae.onnx.data rf.onnx if.onnx scaler.json threshold.json"
 
 all_models_exist() {
     for f in $REQUIRED_FILES; do

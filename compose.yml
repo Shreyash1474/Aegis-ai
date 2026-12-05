@@ -28,7 +28,9 @@ services:
   redis:
     image: redis:8.0-alpine
     container_name: aegis-redis
-    command: redis-server /usr/local/etc/redis/redis.conf
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf", "--requirepass", "${REDIS_PASSWORD:?REDIS_PASSWORD required}"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?REDIS_PASSWORD required}
     volumes:
       - redis_data:/data
       - ./infra/redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
@@ -42,7 +44,28 @@ services:
       start_period: 5s
     restart: always
 
+  log-init:
+    image: nginx:alpine
+    container_name: aegis-log-init
+    network_mode: none
+    restart: "no"
+    user: "0:0"
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        for f in /var/log/nginx/access.log /var/log/nginx/error.log; do
+          if [ -L "$$f" ]; then
+            rm -f "$$f"
+          fi
+          touch "$$f"
+          chmod 644 "$$f"
+          test -f "$$f"
+        done
+    volumes:
+      - nginx_logs:/var/log/nginx
+
   backend:
+    image: aegis-ai-backend:production
     build:
       context: .
       dockerfile: infra/docker/fastapi.prod.dockerfile
@@ -58,11 +81,13 @@ services:
       REGISTRATION_RATE_LIMIT: "${REGISTRATION_RATE_LIMIT:-5}"
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      PYTHONPATH: /app
       MODEL_DIR: /app/data/models
+      SKIP_AUTO_TRAIN: "true"
       AUDIT_RETENTION_DAYS: ${AUDIT_RETENTION_DAYS:-90}
       AUDIT_RETENTION_BATCH_SIZE: ${AUDIT_RETENTION_BATCH_SIZE:-1000}
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-aegis}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-aegis_ai}
-      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD required}@redis:6379/0
       NGINX_LOG_PATH: /var/log/nginx/access.log
       GEOIP_DB_PATH: /usr/share/GeoIP/GeoLite2-City.mmdb
     volumes:
@@ -72,6 +97,8 @@ services:
     expose:
       - "8000"
     depends_on:
+      log-init:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       redis:
@@ -87,6 +114,7 @@ services:
     restart: always
 
   frontend:
+    image: aegis-ai-frontend:production
     build:
       context: .
       dockerfile: infra/docker/vite.prod.dockerfile

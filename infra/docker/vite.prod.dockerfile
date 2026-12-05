@@ -24,7 +24,10 @@ RUN pnpm build
 
 FROM nginx:alpine
 
-RUN rm /etc/nginx/conf.d/default.conf
+RUN rm /etc/nginx/conf.d/default.conf \
+    && rm -f /var/log/nginx/access.log /var/log/nginx/error.log \
+    && touch /var/log/nginx/access.log /var/log/nginx/error.log \
+    && chmod 644 /var/log/nginx/access.log /var/log/nginx/error.log
 
 COPY infra/nginx/aegis.conf /etc/nginx/conf.d/aegis.conf
 COPY --from=builder /app/dist /usr/share/nginx/html
